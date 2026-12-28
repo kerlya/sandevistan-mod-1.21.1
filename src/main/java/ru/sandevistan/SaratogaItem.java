@@ -67,6 +67,7 @@ public class SaratogaItem extends Item {
     public boolean allowComponentsUpdateAnimation(PlayerEntity player, Hand hand, ItemStack oldStack, ItemStack newStack) {
         return false;
     }
+
     @Override
     public int getMaxUseTime(ItemStack stack, LivingEntity user) {
         return 72000;
@@ -120,7 +121,7 @@ public class SaratogaItem extends Item {
         Vec3d look = sp.getRotationVec(1.0f);
 
         double baseSpread = Math.min(0.045, 0.012 + burstCount * 0.002);
-        double spread = aiming ? baseSpread * 0.4 : baseSpread;
+        double spread = (aiming ? baseSpread * 0.4 : baseSpread) * LifepathManager.getWeaponSpreadMult(sp, aiming);
         Vec3d dir = look.add(
             (world.random.nextDouble() - 0.5) * spread,
             (world.random.nextDouble() - 0.5) * spread,
@@ -186,6 +187,7 @@ public class SaratogaItem extends Item {
             world.spawnParticles(tracerColor, pt.x, pt.y, pt.z, 1, 0, 0, 0, 0);
         }
     }
+
     public static void startReload(ServerPlayerEntity sp, ItemStack stack) {
         if (sp.getItemCooldownManager().isCoolingDown(stack.getItem())) return;
         int current = getAmmo(stack);
@@ -218,7 +220,8 @@ public class SaratogaItem extends Item {
         }
 
         setAmmo(stack, current + toLoad);
-        sp.getItemCooldownManager().set(stack.getItem(), RELOAD_TICKS);
+        int reloadTicks = Math.max(10, Math.round(RELOAD_TICKS * LifepathManager.getWeaponReloadMult(sp)));
+        sp.getItemCooldownManager().set(stack.getItem(), reloadTicks);
         sp.getServerWorld().playSound(null, sp.getBlockPos(), SandevistanMod.SARATOGA_RELOAD, SoundCategory.PLAYERS, 1.0f, 1.0f);
         sp.sendMessage(Text.translatable("msg.sandevistan.weapon.reloaded", current + toLoad, MAX_AMMO), true);
     }
