@@ -70,9 +70,40 @@ public final class SandevistanHud {
         long sec = Math.max(0L, msLeft / 1000L);
         return String.format(Locale.US, "%02d:%02d", sec / 60L, sec % 60L);
     }
+    private static void renderCyberpsychosisOverlay(DrawContext ctx, MinecraftClient client) {
+        int sw = client.getWindow().getScaledWidth();
+        int sh = client.getWindow().getScaledHeight();
+        long now = System.currentTimeMillis();
+        boolean pulse = (now / 120L) % 2 == 0;
+
+        ctx.fill(0, 0, sw, sh, pulse ? 0x3899001A : 0x22660011);
+        int edge = pulse ? 0xCCFF1744 : 0x88D50000;
+        ctx.fill(0, 0, sw, 4, edge);
+        ctx.fill(0, sh - 4, sw, sh, edge);
+        ctx.fill(0, 0, 4, sh, edge);
+        ctx.fill(sw - 4, 0, sw, sh, edge);
+
+        int glitchY = (int) ((now / 18L) % Math.max(1, sh));
+        ctx.fill(0, glitchY, sw, glitchY + 2, 0x5500F0FF);
+        ctx.fill(0, (glitchY + sh / 2) % Math.max(1, sh), sw, (glitchY + sh / 2) % Math.max(1, sh) + 2, 0x66FF2A55);
+
+        Text warn = Text.translatable("hud.sandevistan.psychosis_banner");
+        int ww = client.textRenderer.getWidth(warn);
+        int bx = (sw - ww) / 2 - 8;
+        int by = 18;
+        ctx.fill(bx, by, bx + ww + 16, by + 16, 0xDD1A050A);
+        ctx.fill(bx, by, bx + ww + 16, by + 1, 0xFFFF1744);
+        ctx.fill(bx, by + 15, bx + ww + 16, by + 16, 0xFFFF1744);
+        ctx.drawTextWithShadow(client.textRenderer, warn, (sw - ww) / 2, by + 4, pulse ? 0xFFFF1744 : 0xFCEE09);
+    }
+
     private static void render(DrawContext ctx, RenderTickCounter tickCounter) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
+
+        if (SandevistanClient.clientPsychosisActive) {
+            renderCyberpsychosisOverlay(ctx, client);
+        }
 
         if (SandevistanClient.isScanning()) {
             renderKiroshiScanner(ctx, client);
@@ -87,10 +118,16 @@ public final class SandevistanHud {
             renderActiveContractTracker(ctx, client);
         }
 
-        if (!SandevistanClient.isEquipped(client)) return;
-        long elapsed = System.currentTimeMillis() - SandevistanClient.lastActivateMs;
         int x = 12;
         int y = client.getWindow().getScaledHeight() - 42;
+        if (SandevistanClient.clientUsedCapacity > SandevistanClient.clientMaxCapacity) {
+            Text ovText = Text.translatable("hud.sandevistan.chrome_overload_warn", SandevistanClient.clientUsedCapacity, SandevistanClient.clientMaxCapacity);
+            int ovY = SandevistanClient.isEquipped(client) ? (y - 13) : (client.getWindow().getScaledHeight() - 24);
+            ctx.drawTextWithShadow(client.textRenderer, ovText, x, ovY, 0xFFFF2A55);
+        }
+
+        if (!SandevistanClient.isEquipped(client)) return;
+        long elapsed = System.currentTimeMillis() - SandevistanClient.lastActivateMs;
         int width = 144;
         int height = 28;
 
@@ -201,6 +238,7 @@ public final class SandevistanHud {
 
         ctx.drawTextWithShadow(client.textRenderer, Text.literal("§b[" + phoneKeyName + "]"), px + 17, py + 7, 0x00F0FF);
     }
+
     private static void renderIncomingCall(DrawContext ctx, MinecraftClient client) {
         int x = 14;
         int y = 52;
@@ -240,7 +278,6 @@ public final class SandevistanHud {
         int nextBtnX = drawCallKeyButton(ctx, client, tx, btnY, acceptKeyName, Text.translatable("call.sandevistan.answer"));
         drawCallKeyButton(ctx, client, nextBtnX + 10, btnY, rejectKeyName, Text.translatable("call.sandevistan.reject"));
     }
-
     private static int drawCallKeyButton(DrawContext ctx, MinecraftClient client, int bx, int by, String key, Text label) {
         int keyW = Math.max(13, client.textRenderer.getWidth(key) + 6);
         ctx.fill(bx, by, bx + keyW, by + 13, 0xCC1A080D);
@@ -274,6 +311,7 @@ public final class SandevistanHud {
         ctx.drawText(client.textRenderer, fixerText, x + 6, y + 4, 0x00F0FF, false);
         ctx.drawText(client.textRenderer, goalText, x + 6, y + 17, 0xFCEE09, false);
     }
+
     private static void renderKiroshiScanner(DrawContext ctx, MinecraftClient client) {
         int sw = client.getWindow().getScaledWidth();
         int sh = client.getWindow().getScaledHeight();
