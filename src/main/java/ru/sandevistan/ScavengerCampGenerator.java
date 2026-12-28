@@ -9,6 +9,7 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.ChestBlockEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.registry.tag.BiomeTags;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -56,7 +57,7 @@ public final class ScavengerCampGenerator {
                     .executes(ctx -> {
                         ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
                         if (CAMP_LOCATIONS.isEmpty()) {
-                            player.sendMessage(Text.literal("§c[КАРТА]: Привалы мусорщиков пока не обнаружены. Поищите в мире или используйте /camp spawn."), false);
+                            player.sendMessage(Text.literal("§c[КАРТА]: Привалы мусорщиков пока не обнаружены. Поищите по суше или используйте /camp spawn."), false);
                             return 0;
                         }
                         BlockPos pPos = player.getBlockPos();
@@ -64,7 +65,7 @@ public final class ScavengerCampGenerator {
                         double bestDist = Double.MAX_VALUE;
                         for (BlockPos c : CAMP_LOCATIONS) {
                             double d = c.getSquaredDistance(pPos);
-                            if (d != bestDist && bestDist - d > 0) {
+                            if (d < bestDist) {
                                 bestDist = d;
                                 nearest = c;
                             }
@@ -83,53 +84,62 @@ public final class ScavengerCampGenerator {
             );
         });
     }
-
     private static void tick(MinecraftServer server) {
         tickCounter++;
-        if (tickCounter % 100 != 0) return;
+        if (tickCounter % 40 != 0) return;
 
         for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
             ServerWorld world = player.getServerWorld();
             if (world.getRegistryKey() != World.OVERWORLD) continue;
 
-            int secX = Math.floorDiv(player.getBlockX(), 256);
-            int secZ = Math.floorDiv(player.getBlockZ(), 256);
+            int secX = Math.floorDiv(player.getBlockX(), 128);
+            int secZ = Math.floorDiv(player.getBlockZ(), 128);
             long key = (((long) secX) << 32) ^ (secZ & 0xffffffffL);
 
             if (CHECKED_SECTORS.contains(key)) continue;
             CHECKED_SECTORS.add(key);
 
-            if (world.random.nextFloat() >= 0.20f) continue;
+            if (world.random.nextFloat() >= 0.45f) continue;
 
-            int offsetX = (world.random.nextBoolean() ? 1 : -1) * (48 + world.random.nextInt(48));
-            int offsetZ = (world.random.nextBoolean() ? 1 : -1) * (48 + world.random.nextInt(48));
-            int cx = player.getBlockX() + offsetX;
-            int cz = player.getBlockZ() + offsetZ;
+            for (int attempt = 0; attempt < 5; attempt++) {
+                int offsetX = (world.random.nextBoolean() ? 1 : -1) * (36 + world.random.nextInt(52));
+                int offsetZ = (world.random.nextBoolean() ? 1 : -1) * (36 + world.random.nextInt(52));
+                int cx = player.getBlockX() + offsetX;
+                int cz = player.getBlockZ() + offsetZ;
 
-            if (!world.isChunkLoaded(cx >> 4, cz >> 4)) continue;
-            int cy = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, cx, cz);
-            if (cy <= world.getSeaLevel() + 1) continue;
+                if (!world.isChunkLoaded(cx >> 4, cz >> 4)) continue;
+                int cy = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, cx, cz);
+                if (cy <= world.getSeaLevel() + 1) continue;
 
-            BlockPos candidate = new BlockPos(cx, cy, cz);
-            if (!isFlatAndDry(world, candidate)) continue;
+                BlockPos candidate = new BlockPos(cx, cy, cz);
+                if (!isFlatAndDry(world, candidate)) continue;
 
-            boolean tooClose = false;
-            for (BlockPos existing : CAMP_LOCATIONS) {
-                if (existing.getSquaredDistance(candidate) <= 280 * 280) {
-                    tooClose = true;
+                boolean tooClose = false;
+                for (BlockPos existing : CAMP_LOCATIONS) {
+                    if (existing.getSquaredDistance(candidate) <= 110 * 110) {
+                        tooClose = true;
+                        break;
+                    }
+                }
+                if (!tooClose) {
+                    buildCamp(world, candidate);
                     break;
                 }
             }
-            if (!tooClose) {
-                buildCamp(world, candidate);
-            }
         }
     }
+
     private static boolean isFlatAndDry(ServerWorld world, BlockPos center) {
+        var biome = world.getBiome(center);
+        if (biome.isIn(BiomeTags.IS_OCEAN) || biome.isIn(BiomeTags.IS_RIVER) || biome.isIn(BiomeTags.IS_BEACH)) {
+            return false;
+        }
         int baseY = center.getY();
-        for (int dx = -4; dx <= 4; dx += 4) {
-            for (int dz = -4; dz <= 4; dz += 4) {
+        for (int dx = -6; dx <= 6; dx += 3) {
+            for (int dz = -6; dz <= 6; dz += 3) {
+                if (!world.isChunkLoaded((center.getX() + dx) >> 4, (center.getZ() + dz) >> 4)) return false;
                 int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, center.getX() + dx, center.getZ() + dz);
+                if (y <= world.getSeaLevel() + 1) return false;
                 if (Math.abs(y - baseY) > 2) return false;
                 BlockPos ground = new BlockPos(center.getX() + dx, y - 1, center.getZ() + dz);
                 if (!world.getFluidState(ground).isEmpty() || !world.getFluidState(ground.up()).isEmpty()) return false;
@@ -138,7 +148,6 @@ public final class ScavengerCampGenerator {
         }
         return true;
     }
-
     public static void buildCamp(ServerWorld world, BlockPos center) {
         CAMP_LOCATIONS.add(center);
 
