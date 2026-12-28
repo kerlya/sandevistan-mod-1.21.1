@@ -8,6 +8,7 @@ import net.minecraft.client.sound.SoundInstance;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.random.Random;
 import ru.sandevistan.SandevistanMod;
 
@@ -15,6 +16,10 @@ import java.util.List;
 
 public class LifepathScreen extends Screen {
     private static final String[] PATHS = new String[]{"nomad", "streetkid", "corpo"};
+    private static final Identifier TEX_NOMAD = Identifier.of("sandevistan", "textures/gui/lifepath_nomad.png");
+    private static final Identifier TEX_STREETKID = Identifier.of("sandevistan", "textures/gui/lifepath_streetkid.png");
+    private static final Identifier TEX_CORPO = Identifier.of("sandevistan", "textures/gui/lifepath_corpo.png");
+
     private String selected = "nomad";
     private final float[] hoverAnim = new float[]{0.0f, 0.0f, 0.0f};
 
@@ -94,39 +99,13 @@ public class LifepathScreen extends Screen {
     }
 
     private void drawCardArt(DrawContext ctx, String path, int ax, int ay, int aw, int ah) {
-        if ("nomad".equals(path)) {
-            ctx.fill(ax, ay, ax + aw, ay + ah / 2, 0xFF28486B);
-            ctx.fill(ax, ay + ah / 3, ax + aw, ay + ah / 2, 0xFFD98A3C);
-            int cityX = ax + aw / 2 - 14;
-            int cityY = ay + ah / 2 - 12;
-            ctx.fill(cityX, cityY + 4, cityX + 5, ay + ah / 2, 0xFF556B82);
-            ctx.fill(cityX + 7, cityY, cityX + 13, ay + ah / 2, 0xFF6B8299);
-            ctx.fill(cityX + 15, cityY + 3, cityX + 21, ay + ah / 2, 0xFF4B6075);
-            ctx.fill(cityX + 23, cityY + 6, cityX + 28, ay + ah / 2, 0xFF5C728A);
-            ctx.fill(ax, ay + ah / 2, ax + aw, ay + ah, 0xFFB88646);
-            ctx.fill(ax + aw / 3, ay + ah / 2, ax + aw * 2 / 3, ay + ah, 0xFF8C6232);
-        } else if ("streetkid".equals(path)) {
-            ctx.fill(ax, ay, ax + aw, ay + ah, 0xFF0E1624);
-            ctx.fill(ax + 6, ay + 6, ax + aw / 2 - 4, ay + ah, 0xFF2B2418);
-            ctx.fill(ax + 10, ay + 10, ax + 18, ay + 20, 0xFFFCEE09);
-            ctx.drawText(this.textRenderer, "01", ax + 11, ay + 11, 0xFF0A0A0A, false);
-            ctx.fill(ax + aw / 2 + 2, ay + 12, ax + aw - 6, ay + ah, 0xFF1A2838);
-            ctx.fill(ax + aw / 2 + 6, ay + 18, ax + aw - 10, ay + 21, 0xFF00F0FF);
-            ctx.fill(ax + aw / 2 + 6, ay + 26, ax + aw - 10, ay + 29, 0xFFFF2A55);
-            ctx.fill(ax, ay + ah - 14, ax + aw, ay + ah - 11, 0xFFFCEE09);
-        } else {
-            ctx.fill(ax, ay, ax + aw, ay + ah, 0xFF08080A);
-            int cx = ax + aw / 2;
-            int cy = ay + ah / 2 - 8;
-            ctx.fill(cx - 12, cy - 12, cx + 12, cy + 12, 0xFFCC1122);
-            ctx.fill(cx - 10, cy - 10, cx + 10, cy + 10, 0xFF08080A);
-            ctx.fill(cx - 2, cy - 9, cx + 2, cy + 9, 0xFFCC1122);
-            ctx.fill(cx - 7, cy - 5, cx - 3, cy + 3, 0xFFCC1122);
-            ctx.fill(cx + 3, cy - 5, cx + 7, cy + 3, 0xFFCC1122);
-            Text logo = Text.literal("ARASAKA");
-            int lw = this.textRenderer.getWidth(logo);
-            ctx.drawText(this.textRenderer, logo, cx - lw / 2, ay + ah - 15, 0xFFCC1122, false);
-        }
+        Identifier tex = switch (path) {
+            case "nomad" -> TEX_NOMAD;
+            case "streetkid" -> TEX_STREETKID;
+            default -> TEX_CORPO;
+        };
+        ctx.fill(ax, ay, ax + aw, ay + ah, 0xFF0A0508);
+        ctx.drawTexture(tex, ax, ay, 0.0f, 0.0f, aw, ah, aw, ah);
     }
     private void drawFullCyberBackdrop(DrawContext ctx) {
         ctx.fill(0, 0, this.width, this.height, 0xFF060305);
