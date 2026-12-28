@@ -4,15 +4,16 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
+import ru.sandevistan.SandevistanMod;
 
 import java.util.List;
 
 public class LifepathScreen extends Screen {
-    private static final String[] PATHS = {"nomad", "streetkid", "corpo"};
+    private static final String[] PATHS = new String[]{"nomad", "streetkid", "corpo"};
     private String selected = "nomad";
+    private final float[] hoverAnim = new float[]{0.0f, 0.0f, 0.0f};
 
     public LifepathScreen() {
         super(Text.translatable("lifepath.sandevistan.title"));
@@ -35,7 +36,7 @@ public class LifepathScreen extends Screen {
     }
 
     private void playClick() {
-        MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
+        MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SandevistanMod.UI_CLICK, 1.0f));
     }
 
     private boolean isHovered(double mx, double my, int bx, int by, int bw, int bh) {
@@ -47,18 +48,18 @@ public class LifepathScreen extends Screen {
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
 
         int totalW = Math.min(this.width - 24, 480);
-        int totalH = Math.min(this.height - 20, 232);
+        int totalH = Math.min(this.height - 20, 234);
         int x0 = (this.width - totalW) / 2;
         int y0 = (this.height - totalH) / 2;
 
-        int gap = 10;
-        int cardW = (totalW - 24 - gap * 2) / 3;
+        int gap = 12;
+        int cardW = (totalW - 28 - gap * 2) / 3;
         int cardY = y0 + 28;
         int cardH = totalH - 64;
 
         for (int i = 0; i < 3; i++) {
-            int cx = x0 + 12 + i * (cardW + gap);
-            if (isHovered(mouseX, mouseY, cx, cardY, cardW, cardH)) {
+            int cx = x0 + 14 + i * (cardW + gap);
+            if (isHovered(mouseX, mouseY, cx - 4, cardY - 4, cardW + 8, cardH + 8)) {
                 this.selected = PATHS[i];
                 playClick();
                 return true;
@@ -67,8 +68,8 @@ public class LifepathScreen extends Screen {
 
         int nextW = 126;
         int nextH = 20;
-        int nextX = x0 + totalW - nextW - 12;
-        int nextY = y0 + totalH - 28;
+        int nextX = x0 + totalW - nextW - 14;
+        int nextY = y0 + totalH - 27;
         if (isHovered(mouseX, mouseY, nextX, nextY, nextW, nextH)) {
             playClick();
             MinecraftClient.getInstance().setScreen(new TraitsScreen(this.selected));
@@ -113,16 +114,26 @@ public class LifepathScreen extends Screen {
             ctx.drawText(this.textRenderer, logo, cx - lw / 2, ay + ah - 15, 0xFFCC1122, false);
         }
     }
+    private void drawFullCyberBackdrop(DrawContext ctx) {
+        ctx.fill(0, 0, this.width, this.height, 0xFF060305);
+        for (int gx = 0; gx < this.width; gx += 24) {
+            ctx.fill(gx, 0, gx + 1, this.height, 0x1400F0FF);
+        }
+        for (int gy = 0; gy < this.height; gy += 24) {
+            ctx.fill(0, gy, this.width, gy + 1, 0x14FF2A55);
+        }
+    }
+
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ctx.fill(0, 0, this.width, this.height, 0xCC050204);
+        drawFullCyberBackdrop(ctx);
 
         int totalW = Math.min(this.width - 24, 480);
-        int totalH = Math.min(this.height - 20, 232);
+        int totalH = Math.min(this.height - 20, 234);
         int x0 = (this.width - totalW) / 2;
         int y0 = (this.height - totalH) / 2;
 
-        ctx.fill(x0, y0, x0 + totalW, y0 + totalH, 0xF211070C);
+        ctx.fill(x0, y0, x0 + totalW, y0 + totalH, 0xFF11070C);
         ctx.fill(x0, y0, x0 + totalW, y0 + 2, 0xFF00F0FF);
         ctx.fill(x0, y0 + totalH - 2, x0 + totalW, y0 + totalH, 0xFFFF2A55);
         ctx.fill(x0, y0, x0 + 2, y0 + totalH, 0xFFFF2A55);
@@ -132,18 +143,28 @@ public class LifepathScreen extends Screen {
         int hw = this.textRenderer.getWidth(header);
         ctx.drawTextWithShadow(this.textRenderer, header, x0 + (totalW - hw) / 2, y0 + 10, 0xFCEE09);
 
-        int gap = 10;
-        int cardW = (totalW - 24 - gap * 2) / 3;
-        int cardY = y0 + 28;
-        int cardH = totalH - 64;
+        int gap = 12;
+        int baseCardW = (totalW - 28 - gap * 2) / 3;
+        int baseCardY = y0 + 28;
+        int baseCardH = totalH - 64;
 
         for (int i = 0; i < 3; i++) {
             String path = PATHS[i];
-            int cx = x0 + 12 + i * (cardW + gap);
+            int baseX = x0 + 14 + i * (baseCardW + gap);
             boolean isSel = this.selected.equals(path);
-            boolean hov = isHovered(mouseX, mouseY, cx, cardY, cardW, cardH);
+            boolean hov = isHovered(mouseX, mouseY, baseX - 3, baseCardY - 3, baseCardW + 6, baseCardH + 6);
 
-            int bg = isSel ? 0xFF260E18 : (hov ? 0xFF1D0B13 : 0xFF15080E);
+            float targetAnim = hov ? 1.0f : (isSel ? 0.45f : 0.0f);
+            hoverAnim[i] += (targetAnim - hoverAnim[i]) * 0.22f;
+
+            int expandX = Math.round(hoverAnim[i] * 4.0f);
+            int expandY = Math.round(hoverAnim[i] * 5.0f);
+            int cx = baseX - expandX;
+            int cardY = baseCardY - expandY;
+            int cardW = baseCardW + expandX * 2;
+            int cardH = baseCardH + expandY * 2;
+
+            int bg = isSel ? 0xFF260E18 : (hov ? 0xFF1F0C15 : 0xFF15080E);
             int border = isSel ? 0xFF00F0FF : (hov ? 0xFFFF2A55 : 0xFF5A1A2E);
             ctx.fill(cx, cardY, cx + cardW, cardY + cardH, bg);
             ctx.fill(cx, cardY, cx + cardW, cardY + 1, border);
@@ -151,23 +172,23 @@ public class LifepathScreen extends Screen {
             ctx.fill(cx, cardY, cx + 1, cardY + cardH, border);
             ctx.fill(cx + cardW - 1, cardY, cx + cardW, cardY + cardH, border);
 
-            int artH = 62;
+            int artH = 60 + expandY;
             drawCardArt(ctx, path, cx + 4, cardY + 4, cardW - 8, artH);
 
-            int titleY = cardY + artH + 8;
+            int titleY = cardY + artH + 7;
             ctx.fill(cx + 4, titleY, cx + cardW - 4, titleY + 16, isSel ? 0xFF00F0FF : 0xFF2B101A);
             Text name = Text.translatable("lifepath.sandevistan." + path + ".name");
             int nw = this.textRenderer.getWidth(name);
             ctx.drawText(this.textRenderer, name, cx + (cardW - nw) / 2, titleY + 4, isSel ? 0x0A0A0A : 0xFCEE09, false);
 
-            int bonusY = titleY + 21;
+            int bonusY = titleY + 20;
             ctx.drawText(this.textRenderer, Text.translatable("lifepath.sandevistan.bonuses"), cx + 6, bonusY, 0x00F0FF, false);
 
             Text desc = Text.translatable("lifepath.sandevistan." + path + ".desc");
             List<OrderedText> lines = this.textRenderer.wrapLines(desc, cardW - 12);
             int ly = bonusY + 11;
             for (OrderedText line : lines) {
-                if (ly > cardY + cardH - 10) break;
+                if (ly > cardY + cardH - 9) break;
                 ctx.drawText(this.textRenderer, line, cx + 6, ly, 0xE2E8F0, false);
                 ly += 10;
             }
@@ -175,8 +196,8 @@ public class LifepathScreen extends Screen {
 
         int nextW = 126;
         int nextH = 20;
-        int nextX = x0 + totalW - nextW - 12;
-        int nextY = y0 + totalH - 28;
+        int nextX = x0 + totalW - nextW - 14;
+        int nextY = y0 + totalH - 27;
         boolean nextHov = isHovered(mouseX, mouseY, nextX, nextY, nextW, nextH);
         ctx.fill(nextX, nextY, nextX + nextW, nextY + nextH, nextHov ? 0xFF3A101E : 0xFF1F0B13);
         int nb = nextHov ? 0xFF00F0FF : 0xFFFF2A55;
@@ -194,6 +215,6 @@ public class LifepathScreen extends Screen {
 
     @Override
     public boolean shouldPause() {
-        return false;
+        return true;
     }
 }
