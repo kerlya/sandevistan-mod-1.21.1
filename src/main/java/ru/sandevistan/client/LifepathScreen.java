@@ -39,7 +39,8 @@ public class LifepathScreen extends Screen {
     }
 
     private void playClick() {
-        MinecraftClient.getInstance().getSoundManager().play(
+        var sm = MinecraftClient.getInstance().getSoundManager();
+        sm.play(
             new PositionedSoundInstance(
                 SandevistanMod.UI_CLICK.getId(),
                 SoundCategory.MASTER,
@@ -50,12 +51,12 @@ public class LifepathScreen extends Screen {
                 0.0, 0.0, 0.0, true
             )
         );
+        sm.resumeAll();
     }
 
     private boolean isHovered(double mx, double my, int bx, int by, int bw, int bh) {
         return mx >= bx && mx <= bx + bw && my >= by && my <= by + bh;
     }
-
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
@@ -91,6 +92,7 @@ public class LifepathScreen extends Screen {
 
         return super.mouseClicked(mouseX, mouseY, button);
     }
+
     private void drawCardArt(DrawContext ctx, String path, int ax, int ay, int aw, int ah) {
         if ("nomad".equals(path)) {
             ctx.fill(ax, ay, ax + aw, ay + ah / 2, 0xFF28486B);
@@ -126,7 +128,6 @@ public class LifepathScreen extends Screen {
             ctx.drawText(this.textRenderer, logo, cx - lw / 2, ay + ah - 15, 0xFFCC1122, false);
         }
     }
-
     private void drawFullCyberBackdrop(DrawContext ctx) {
         ctx.fill(0, 0, this.width, this.height, 0xFF060305);
         for (int gx = 0; gx < this.width; gx += 24) {
