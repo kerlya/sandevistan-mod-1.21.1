@@ -5,8 +5,11 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.random.Random;
 import ru.sandevistan.LifepathManager;
 import ru.sandevistan.SandevistanMod;
 import ru.sandevistan.SelectCharacterPayload;
@@ -14,11 +17,10 @@ import ru.sandevistan.SelectCharacterPayload;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 
 public class TraitsScreen extends Screen {
-    private static final Random RNG = new Random();
+    private static final java.util.Random RNG = new java.util.Random();
     private final String lifepath;
     private final Set<String> chosenTraits = new LinkedHashSet<>();
     private String hoveredTraitId = "";
@@ -41,7 +43,17 @@ public class TraitsScreen extends Screen {
     }
 
     private void playClick() {
-        MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SandevistanMod.UI_CLICK, 1.0f));
+        MinecraftClient.getInstance().getSoundManager().play(
+            new PositionedSoundInstance(
+                SandevistanMod.UI_CLICK.getId(),
+                SoundCategory.MASTER,
+                1.0f, 1.0f,
+                Random.create(),
+                false, 0,
+                SoundInstance.AttenuationType.NONE,
+                0.0, 0.0, 0.0, true
+            )
+        );
     }
 
     private boolean isHovered(double mx, double my, int bx, int by, int bw, int bh) {
