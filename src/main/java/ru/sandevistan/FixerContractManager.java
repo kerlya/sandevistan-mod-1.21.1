@@ -60,6 +60,7 @@ public final class FixerContractManager {
             CyberCraftManager.registerCommands(dispatcher);
             ClinicGenerator.registerCommands(dispatcher);
             DropPointManager.registerCommands(dispatcher);
+            LifepathManager.registerCommands(dispatcher);
 
             dispatcher.register(CommandManager.literal("fixer")
                 .then(CommandManager.literal("call")
@@ -77,7 +78,6 @@ public final class FixerContractManager {
                         sendRandomAdSms(p);
                         return 1;
                     })));
-
             dispatcher.register(CommandManager.literal("eddies")
                 .executes(ctx -> {
                     ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
@@ -150,6 +150,7 @@ public final class FixerContractManager {
             }
         }
     }
+
     public static void sendRandomAdSms(ServerPlayerEntity p) {
         if (p.getServer() == null) return;
         UUID id = p.getUuid();
@@ -160,7 +161,6 @@ public final class FixerContractManager {
         p.playSoundToPlayer(SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), SoundCategory.MASTER, 0.7f, 1.5f);
         syncPlayer(p);
     }
-
     public static void triggerIncomingCall(ServerPlayerEntity p, boolean force) {
         if (p.getServer() == null) return;
         UUID id = p.getUuid();
@@ -198,12 +198,15 @@ public final class FixerContractManager {
             }
         }
 
+        reward = Math.round(reward * LifepathManager.getContractRewardMult(p));
+
         PENDING_CALLS.put(id, new PendingCall(fixerCode, kind, target, goal, reward, durationMs, System.currentTimeMillis() + 25_000L));
         NEXT_CALL_TIME.put(id, System.currentTimeMillis() + nextRandomCallDelayMs());
 
         p.playSoundToPlayer(SandevistanMod.RINGTONE, SoundCategory.MASTER, 1.0f, 1.0f);
         syncPlayer(p);
     }
+
     public static void handlePhoneAction(ServerPlayerEntity p, int action, String targetPlayer, String textData, long amount) {
         if (p.getServer() == null) return;
         UUID id = p.getUuid();
@@ -246,7 +249,6 @@ public final class FixerContractManager {
             if (UNREAD_SMS.remove(id)) syncPlayer(p);
         }
     }
-
     private static void sendPlayerSms(ServerPlayerEntity sender, String targetName, String msgText) {
         if (sender.getServer() == null) return;
         String clean = msgText.replace("|", " ").trim();
@@ -316,6 +318,7 @@ public final class FixerContractManager {
         p.sendMessage(Text.translatable("msg.sandevistan.contract.done", c.reward()), false);
         syncPlayer(p);
     }
+
     private static void transferEddies(ServerPlayerEntity sender, String targetName, long amount) {
         if (sender.getServer() == null || amount <= 0) return;
         ServerPlayerEntity receiver = sender.getServer().getPlayerManager().getPlayer(targetName);
@@ -379,11 +382,13 @@ public final class FixerContractManager {
         String historyJoined = String.join("|", storage.getHistory(id));
         String smsJoined = String.join("|", storage.getSms(id));
         boolean unread = UNREAD_SMS.contains(id);
+        String lp = storage.getLifepath(id);
+        String tr = storage.getTraitsJoined(id);
 
         PendingCall call = PENDING_CALLS.get(id);
         if (call != null) {
             ServerPlayNetworking.send(p, new SyncPhonePayload(
-                eddies, historyJoined, smsJoined, unread, 1, call.fixerCode(), call.kind(), call.targetType(), 0, call.goal(), call.reward(), call.durationMs()
+                eddies, historyJoined, smsJoined, unread, 1, call.fixerCode(), call.kind(), call.targetType(), 0, call.goal(), call.reward(), call.durationMs(), lp, tr
             ));
             return;
         }
@@ -391,13 +396,13 @@ public final class FixerContractManager {
         CyberwareStorage.ActiveContract c = storage.getContract(id);
         if (c != null) {
             ServerPlayNetworking.send(p, new SyncPhonePayload(
-                eddies, historyJoined, smsJoined, unread, 2, c.fixerName(), c.kind(), c.targetType(), c.progress(), c.goal(), c.reward(), c.deadlineMs()
+                eddies, historyJoined, smsJoined, unread, 2, c.fixerName(), c.kind(), c.targetType(), c.progress(), c.goal(), c.reward(), c.deadlineMs(), lp, tr
             ));
             return;
         }
 
         ServerPlayNetworking.send(p, new SyncPhonePayload(
-            eddies, historyJoined, smsJoined, unread, 0, "", "", "", 0, 0, 0L, 0L
+            eddies, historyJoined, smsJoined, unread, 0, "", "", "", 0, 0, 0L, 0L, lp, tr
         ));
     }
 }
