@@ -1,42 +1,54 @@
 {
   "activate": {
-    "sounds": [
-      "sandevistan:activate"
-    ]
+    "sounds": ["sandevistan:activate"]
   },
   "ringtone": {
-    "sounds": [
-      "sandevistan:ringtone"
-    ]
+    "sounds": ["sandevistan:ringtone"]
   },
   "ripperdoc_ambient": {
-    "sounds": [
-      "sandevistan:ripperdoc_ambient"
-    ]
+    "sounds": ["sandevistan:ripperdoc_ambient"]
   },
   "ripperdoc_interact": {
-    "sounds": [
-      "sandevistan:ripperdoc_interact"
-    ]
+    "sounds": ["sandevistan:ripperdoc_interact"]
   },
   "saratoga_shot": {
-    "sounds": [
-      "sandevistan:saratoga_shot"
-    ]
+    "sounds": ["sandevistan:saratoga_shot"]
   },
   "saratoga_reload": {
-    "sounds": [
-      "sandevistan:saratoga_reload"
-    ]
+    "sounds": ["sandevistan:saratoga_reload"]
   },
   "scavenger_hurt": {
-    "sounds": [
-      "sandevistan:scavenger_hurt"
-    ]
+    "sounds": ["sandevistan:scavenger_hurt"]
   },
   "scavenger_death": {
-    "sounds": [
-      "sandevistan:scavenger_death"
-    ]
-  }
+    "sounds": ["sandevistan:scavenger_death"]
+  },
+  "radio_track_1":  { "sounds": [{ "name": "sandevistan:music/track_1",  "stream": true }] },
+  "radio_track_2":  { "sounds": [{ "name": "sandevistan:music/track_2",  "stream": true }] },
+  "radio_track_3":  { "sounds": [{ "name": "sandevistan:music/track_3",  "stream": true }] },
+  "radio_track_4":  { "sounds": [{ "name": "sandevistan:music/track_4",  "stream": true }] },
+  "radio_track_5":  { "sounds": [{ "name": "sandevistan:music/track_5",  "stream": true }] },
+  "radio_track_6":  { "sounds": [{ "name": "sandevistan:music/track_6",  "stream": true }] },
+  "radio_track_7":  { "sounds": [{ "name": "sandevistan:music/track_7",  "stream": true }] },
+  "radio_track_8":  { "sounds": [{ "name": "sandevistan:music/track_8",  "stream": true }] },
+  "radio_track_9":  { "sounds": [{ "name": "sandevistan:music/track_9",  "stream": true }] },
+  "radio_track_10": { "sounds": [{ "name": "sandevistan:music/track_10", "stream": true }] },
+  "radio_track_11": { "sounds": [{ "name": "sandevistan:music/track_11", "stream": true }] },
+  "radio_track_12": { "sounds": [{ "name": "sandevistan:music/track_12", "stream": true }] },
+  "radio_track_13": { "sounds": [{ "name": "sandevistan:music/track_13", "stream": true }] },
+  "radio_track_14": { "sounds": [{ "name": "sandevistan:music/track_14", "stream": true }] },
+  "radio_track_15": { "sounds": [{ "name": "sandevistan:music/track_15", "stream": true }] },
+  "radio_track_16": { "sounds": [{ "name": "sandevistan:music/track_16", "stream": true }] },
+  "radio_track_17": { "sounds": [{ "name": "sandevistan:music/track_17", "stream": true }] },
+  "radio_track_18": { "sounds": [{ "name": "sandevistan:music/track_18", "stream": true }] },
+  "radio_track_19": { "sounds": [{ "name": "sandevistan:music/track_19", "stream": true }] },
+  "radio_track_20": { "sounds": [{ "name": "sandevistan:music/track_20", "stream": true }] },
+  "radio_ad_1": { "sounds": [{ "name": "sandevistan:radio/ad_1", "stream": true }] },
+  "radio_ad_2": { "sounds": [{ "name": "sandevistan:radio/ad_2", "stream": true }] },
+  "radio_ad_3": { "sounds": [{ "name": "sandevistan:radio/ad_3", "stream": true }] },
+  "radio_ad_4": { "sounds": [{ "name": "sandevistan:radio/ad_4", "stream": true }] },
+  "radio_ad_5": { "sounds": [{ "name": "sandevistan:radio/ad_5", "stream": true }] },
+  "radio_ad_6": { "sounds": [{ "name": "sandevistan:radio/ad_6", "stream": true }] },
+  "radio_ad_7": { "sounds": [{ "name": "sandevistan:radio/ad_7", "stream": true }] },
+  "radio_ad_8": { "sounds": [{ "name": "sandevistan:radio/ad_8", "stream": true }] }
 }
