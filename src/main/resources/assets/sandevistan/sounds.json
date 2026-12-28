@@ -1,4 +1,10 @@
 {
+    "ui_click": {
+    "sounds": ["sandevistan:ui_click"]
+  },
+  "good_morning_nc": {
+    "sounds": [{ "name": "sandevistan:good_morning_nc", "stream": true }]
+  },
   "activate": {
     "sounds": ["sandevistan:activate"]
   },
