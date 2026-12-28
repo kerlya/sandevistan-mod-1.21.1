@@ -58,8 +58,9 @@ public final class CyberCraftManager {
 
     public static void grantXp(ServerPlayerEntity p, int amount) {
         if (p.getServer() == null || amount <= 0) return;
+        int finalXp = Math.max(1, (int) Math.round(amount * LifepathManager.getXpMult(p)));
         CyberwareStorage st = CyberwareStorage.get(p.getServer());
-        boolean up = st.addXp(p.getUuid(), amount);
+        boolean up = st.addXp(p.getUuid(), finalXp);
         if (up) {
             int newLvl = st.getLevel(p.getUuid());
             p.playSoundToPlayer(SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.MASTER, 1.0f, 1.2f);
