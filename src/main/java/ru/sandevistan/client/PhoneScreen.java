@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Locale;
 
 public class PhoneScreen extends Screen {
-    private int tab = 0; // 0 = Банк, 1 = Заказы, 2 = СМС
+    private int tab = 0; // 0 = Банк, 1 = Заказы, 2 = СМС, 3 = Радио
     private TextFieldWidget playerField;
     private TextFieldWidget amountField;
     private TextFieldWidget smsTargetField;
@@ -68,6 +68,7 @@ public class PhoneScreen extends Screen {
             ClientPlayNetworking.send(new PhoneActionPayload(7, "", "", 0L));
         }
     }
+
     private void playClick() {
         MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
     }
@@ -75,7 +76,6 @@ public class PhoneScreen extends Screen {
     private boolean isHovered(double mx, double my, int bx, int by, int bw, int bh) {
         return mx >= bx && mx <= bx + bw && my >= by && my <= by + bh;
     }
-
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         int w = 176;
@@ -121,14 +121,32 @@ public class PhoneScreen extends Screen {
                 return true;
             }
 
+            if (this.tab == 3) {
+                if (isHovered(mouseX, mouseY, x + 28, y + 114, 120, 26)) {
+                    CyberRadioManager.toggleRadio();
+                    playClick();
+                    return true;
+                }
+                if (isHovered(mouseX, mouseY, x + 28, y + 152, 26, 18)) {
+                    CyberRadioManager.changeVolume(-0.1f);
+                    playClick();
+                    return true;
+                }
+                if (isHovered(mouseX, mouseY, x + 122, y + 152, 26, 18)) {
+                    CyberRadioManager.changeVolume(0.1f);
+                    playClick();
+                    return true;
+                }
+            }
+
             int tabY = y + h - 34;
-            if (isHovered(mouseX, mouseY, x + 10, tabY, 49, 16)) { this.tab = 0; updateWidgets(); playClick(); return true; }
-            if (isHovered(mouseX, mouseY, x + 63, tabY, 50, 16)) { this.tab = 1; updateWidgets(); playClick(); return true; }
-            if (isHovered(mouseX, mouseY, x + 117, tabY, 49, 16)) { this.tab = 2; updateWidgets(); playClick(); return true; }
+            if (isHovered(mouseX, mouseY, x + 8, tabY, 38, 16)) { this.tab = 0; updateWidgets(); playClick(); return true; }
+            if (isHovered(mouseX, mouseY, x + 48, tabY, 40, 16)) { this.tab = 1; updateWidgets(); playClick(); return true; }
+            if (isHovered(mouseX, mouseY, x + 90, tabY, 38, 16)) { this.tab = 2; updateWidgets(); playClick(); return true; }
+            if (isHovered(mouseX, mouseY, x + 130, tabY, 38, 16)) { this.tab = 3; updateWidgets(); playClick(); return true; }
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
-
     private void drawCyberButton(DrawContext ctx, int bx, int by, int bw, int bh, Text label, boolean active, boolean hovered, boolean enabled) {
         int bg = !enabled ? 0xFF14070B : (active ? 0xFF3A101E : (hovered ? 0xFF2B0E18 : 0xFF19080E));
         int border = !enabled ? 0xFF3B1420 : (active ? 0xFF00F0FF : (hovered ? 0xFFFF2A55 : 0xFF6B1E34));
@@ -144,6 +162,7 @@ public class PhoneScreen extends Screen {
         int tw = this.textRenderer.getWidth(label);
         ctx.drawText(this.textRenderer, label, bx + (bw - tw) / 2, by + (bh - 8) / 2, textColor, false);
     }
+
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         ctx.fill(0, 0, this.width, this.height, 0x88000000);
@@ -177,7 +196,6 @@ public class PhoneScreen extends Screen {
 
         ctx.drawText(this.textRenderer, Text.literal("§bNC-OS " + clockStr), x + 8, y + 12, 0x00F0FF, false);
         ctx.drawText(this.textRenderer, Text.literal(batColor + batteryPct + "%"), x + w - 34, y + 12, 0xFCEE09, false);
-
         if (this.tab == 0) {
             ctx.drawText(this.textRenderer, Text.translatable("phone.sandevistan.bank.header"), x + 10, y + 28, 0x00F0FF, false);
             ctx.fill(x + 10, y + 40, x + w - 10, y + 62, 0xFF1E0D15);
@@ -189,7 +207,7 @@ public class PhoneScreen extends Screen {
 
             ctx.drawText(this.textRenderer, Text.translatable("phone.sandevistan.bank.history"), x + 10, y + 126, 0x00F0FF, false);
             String[] entries = SandevistanClient.clientBankHistory.isEmpty() ? new String[0] : SandevistanClient.clientBankHistory.split("\\|");
-            for (int i = 0; i < Math.min(entries.length, 5); i++) {
+            for (int i = 0; i != Math.min(entries.length, 5); i++) {
                 String line = this.textRenderer.trimToWidth(entries[i], w - 22);
                 int color = line.startsWith("+") ? 0x00E676 : 0xFF5252;
                 ctx.drawText(this.textRenderer, line, x + 10, y + 138 + i * 11, color, false);
@@ -226,7 +244,7 @@ public class PhoneScreen extends Screen {
             } else {
                 ctx.drawText(this.textRenderer, Text.translatable("phone.sandevistan.jobs.empty"), x + 10, y + 48, 0xA0AEC0, false);
             }
-        } else {
+        } else if (this.tab == 2) {
             ctx.drawText(this.textRenderer, Text.translatable("phone.sandevistan.sms.header"), x + 10, y + 25, 0x00F0FF, false);
             boolean smsSendHover = isHovered(mouseX, mouseY, x + 123, y + 54, 41, 15);
             drawCyberButton(ctx, x + 123, y + 54, 41, 15, Text.translatable("phone.sandevistan.bank.send"), false, smsSendHover, true);
@@ -258,14 +276,61 @@ public class PhoneScreen extends Screen {
                 }
                 lineY += 3;
             }
+        } else {
+            Text radioHeader = Text.translatable("phone.sandevistan.radio.header");
+            int rhW = this.textRenderer.getWidth(radioHeader);
+            ctx.drawTextWithShadow(this.textRenderer, radioHeader, x + (w - rhW) / 2, y + 32, 0x00F0FF);
+
+            ctx.fill(x + 12, y + 52, x + w - 12, y + 98, 0xFF1E0D15);
+            ctx.fill(x + 12, y + 52, x + w - 12, y + 53, 0xFFFF2A55);
+            ctx.fill(x + 12, y + 97, x + w - 12, y + 98, 0xFF00F0FF);
+
+            Text nowLabel = Text.translatable("phone.sandevistan.radio.now_playing");
+            int nlW = this.textRenderer.getWidth(nowLabel);
+            ctx.drawText(this.textRenderer, nowLabel, x + (w - nlW) / 2, y + 60, 0xFF2A55, false);
+
+            boolean isOn = CyberRadioManager.isPlaying();
+            CyberRadioManager.AudioClip clip = CyberRadioManager.getCurrentClip();
+            String trackStr = !isOn
+                ? Text.translatable("phone.sandevistan.radio.offline").getString()
+                : (clip.isAd()
+                    ? Text.translatable("phone.sandevistan.radio.ad_break").getString()
+                    : Text.translatable("radio.sandevistan." + clip.id()).getString());
+
+            int maxTextW = w - 32;
+            String shownTrack = trackStr;
+            if (this.textRenderer.getWidth(trackStr) > maxTextW) {
+                String padded = trackStr + "   ***   ";
+                int step = (int) ((System.currentTimeMillis() / 160L) % padded.length());
+                String shifted = padded.substring(step) + padded.substring(0, step);
+                shownTrack = this.textRenderer.trimToWidth(shifted, maxTextW);
+            }
+            int stW = this.textRenderer.getWidth(shownTrack);
+            int trackCol = !isOn ? 0x777777 : (clip.isAd() ? 0xFF2A55 : 0xFCEE09);
+            ctx.drawTextWithShadow(this.textRenderer, shownTrack, x + (w - stW) / 2, y + 77, trackCol);
+
+            boolean btnHover = isHovered(mouseX, mouseY, x + 28, y + 114, 120, 26);
+            Text powerLabel = Text.translatable(isOn ? "phone.sandevistan.radio.btn_on" : "phone.sandevistan.radio.btn_off");
+            drawCyberButton(ctx, x + 28, y + 114, 120, 26, powerLabel, isOn, btnHover, true);
+
+            boolean minusHover = isHovered(mouseX, mouseY, x + 28, y + 152, 26, 18);
+            boolean plusHover = isHovered(mouseX, mouseY, x + 122, y + 152, 26, 18);
+            drawCyberButton(ctx, x + 28, y + 152, 26, 18, Text.literal("-"), false, minusHover, true);
+            drawCyberButton(ctx, x + 122, y + 152, 26, 18, Text.literal("+"), false, plusHover, true);
+
+            int volPct = Math.round(CyberRadioManager.getVolume() * 100);
+            String volStr = "VOL: " + volPct + "%";
+            int vw = this.textRenderer.getWidth(volStr);
+            ctx.drawText(this.textRenderer, volStr, x + (w - vw) / 2, y + 157, 0x00F0FF, false);
         }
 
         int tabY = y + h - 34;
-        drawCyberButton(ctx, x + 10, tabY, 49, 16, Text.translatable("phone.sandevistan.tab.bank"), this.tab == 0, isHovered(mouseX, mouseY, x + 10, tabY, 49, 16), true);
-        drawCyberButton(ctx, x + 63, tabY, 50, 16, Text.translatable("phone.sandevistan.tab.jobs"), this.tab == 1, isHovered(mouseX, mouseY, x + 63, tabY, 50, 16), true);
-        drawCyberButton(ctx, x + 117, tabY, 49, 16, Text.translatable("phone.sandevistan.tab.sms"), this.tab == 2, isHovered(mouseX, mouseY, x + 117, tabY, 49, 16), true);
+        drawCyberButton(ctx, x + 8, tabY, 38, 16, Text.translatable("phone.sandevistan.tab.bank"), this.tab == 0, isHovered(mouseX, mouseY, x + 8, tabY, 38, 16), true);
+        drawCyberButton(ctx, x + 48, tabY, 40, 16, Text.translatable("phone.sandevistan.tab.jobs"), this.tab == 1, isHovered(mouseX, mouseY, x + 48, tabY, 40, 16), true);
+        drawCyberButton(ctx, x + 90, tabY, 38, 16, Text.translatable("phone.sandevistan.tab.sms"), this.tab == 2, isHovered(mouseX, mouseY, x + 90, tabY, 38, 16), true);
+        drawCyberButton(ctx, x + 130, tabY, 38, 16, Text.translatable("phone.sandevistan.tab.radio"), this.tab == 3, isHovered(mouseX, mouseY, x + 130, tabY, 38, 16), true);
         if (SandevistanClient.clientHasUnreadSms && this.tab != 2) {
-            ctx.fill(x + 161, tabY - 2, x + 165, tabY + 2, 0xFFFF2A55);
+            ctx.fill(x + 123, tabY - 2, x + 127, tabY + 2, 0xFFFF2A55);
         }
 
         ctx.fill(x + w / 2 - 14, y + h - 8, x + w / 2 + 14, y + h - 5, 0xFF00F0FF);
