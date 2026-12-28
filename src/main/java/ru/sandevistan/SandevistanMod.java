@@ -14,6 +14,7 @@ import net.minecraft.component.type.AttributeModifierSlot;
 import net.minecraft.component.type.AttributeModifiersComponent;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
@@ -112,8 +113,9 @@ public final class SandevistanMod implements ModInitializer {
     private static final Identifier ARMS_DAMAGE_MOD_ID = Identifier.of("sandevistan", "metal_arms_damage");
     private static final Identifier ARMS_SPEED_MOD_ID = Identifier.of("sandevistan", "metal_arms_speed");
     private static final Identifier TRAIT_ARMOR_ID = Identifier.of("sandevistan", "trait_thick_skinned");
-    private static final Identifier TRAIT_HEALTH_ID = Identifier.of("sandevistan", "trait_fragile");
-    private static final Identifier TRAIT_SPEED_ID = Identifier.of("sandevistan", "trait_athlete");
+    private static final Identifier TRAIT_HEALTH_ID = Identifier.of("sandevistan", "trait_health");
+    private static final Identifier TRAIT_SPEED_ID = Identifier.of("sandevistan", "trait_speed");
+    private static final Identifier TRAIT_MELEE_ID = Identifier.of("sandevistan", "trait_melee");
 
     private static final SoundEvent ACTIVATE = sound("activate");
     public static final SoundEvent RINGTONE = sound("ringtone");
@@ -123,6 +125,8 @@ public final class SandevistanMod implements ModInitializer {
     public static final SoundEvent SARATOGA_RELOAD = sound("saratoga_reload");
     public static final SoundEvent SCAVENGER_HURT = sound("scavenger_hurt");
     public static final SoundEvent SCAVENGER_DEATH = sound("scavenger_death");
+    public static final SoundEvent UI_CLICK = sound("ui_click");
+    public static final SoundEvent GOOD_MORNING_NC = sound("good_morning_nc");
 
     public static final SoundEvent RADIO_TRACK_1 = sound("radio_track_1");
     public static final SoundEvent RADIO_TRACK_2 = sound("radio_track_2");
@@ -369,10 +373,21 @@ public final class SandevistanMod implements ModInitializer {
 
             boolean thickSkinned = st.hasTrait(id, "thick_skinned");
             boolean fragile = st.hasTrait(id, "fragile");
+            boolean tough = st.hasTrait(id, "tough");
             boolean athlete = st.hasTrait(id, "athlete");
+            boolean heavyFooted = st.hasTrait(id, "heavy_footed");
             boolean nightOwl = st.hasTrait(id, "night_owl");
+            boolean brittleBones = st.hasTrait(id, "brittle_bones");
+            boolean fastMetab = st.hasTrait(id, "fast_metabolism");
             boolean slowMetab = st.hasTrait(id, "slow_metabolism");
+            boolean brawler = st.hasTrait(id, "street_brawler");
+            boolean softTouch = st.hasTrait(id, "soft_touch");
+            boolean photophobia = st.hasTrait(id, "photophobia");
             boolean isNomad = "nomad".equals(st.getLifepath(id));
+
+            if (brittleBones && p.fallDistance > 2.5f) {
+                p.fallDistance *= 1.20f;
+            }
 
             EntityAttributeInstance armorAttr = p.getAttributeInstance(EntityAttributes.GENERIC_ARMOR);
             if (armorAttr != null) {
@@ -391,29 +406,49 @@ public final class SandevistanMod implements ModInitializer {
 
             EntityAttributeInstance hpAttr = p.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH);
             if (hpAttr != null) {
-                boolean hasFragile = hpAttr.hasModifier(TRAIT_HEALTH_ID);
-                if (fragile && !hasFragile) {
-                    hpAttr.addTemporaryModifier(new EntityAttributeModifier(TRAIT_HEALTH_ID, -4.0, EntityAttributeModifier.Operation.ADD_VALUE));
-                    if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
-                } else if (!fragile && hasFragile) {
-                    hpAttr.removeModifier(TRAIT_HEALTH_ID);
+                hpAttr.removeModifier(TRAIT_HEALTH_ID);
+                double hpBonus = (tough ? 4.0 : 0.0) + (fragile ? -4.0 : 0.0);
+                if (hpBonus != 0.0) {
+                    hpAttr.addTemporaryModifier(new EntityAttributeModifier(TRAIT_HEALTH_ID, hpBonus, EntityAttributeModifier.Operation.ADD_VALUE));
                 }
+                if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
             }
 
             EntityAttributeInstance moveAttr = p.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);
             if (moveAttr != null) {
-                boolean hasAth = moveAttr.hasModifier(TRAIT_SPEED_ID);
-                if (athlete && !hasAth) moveAttr.addTemporaryModifier(new EntityAttributeModifier(TRAIT_SPEED_ID, 0.15, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-                else if (!athlete && hasAth) moveAttr.removeModifier(TRAIT_SPEED_ID);
+                moveAttr.removeModifier(TRAIT_SPEED_ID);
+                double spdBonus = (athlete ? 0.15 : 0.0) + (heavyFooted ? -0.10 : 0.0);
+                if (spdBonus != 0.0) {
+                    moveAttr.addTemporaryModifier(new EntityAttributeModifier(TRAIT_SPEED_ID, spdBonus, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                }
+            }
+            EntityAttributeInstance dmgAttr = p.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
+            if (dmgAttr != null) {
+                boolean hasDmg = dmgAttr.hasModifier(ARMS_DAMAGE_MOD_ID);
+                if (hasArms && !hasDmg) dmgAttr.addTemporaryModifier(new EntityAttributeModifier(ARMS_DAMAGE_MOD_ID, 2.0, EntityAttributeModifier.Operation.ADD_VALUE));
+                else if (!hasArms && hasDmg) dmgAttr.removeModifier(ARMS_DAMAGE_MOD_ID);
+
+                dmgAttr.removeModifier(TRAIT_MELEE_ID);
+                double meleeBonus = (brawler ? 2.0 : 0.0) + (softTouch ? -1.5 : 0.0);
+                if (meleeBonus != 0.0) {
+                    dmgAttr.addTemporaryModifier(new EntityAttributeModifier(TRAIT_MELEE_ID, meleeBonus, EntityAttributeModifier.Operation.ADD_VALUE));
+                }
             }
 
             if (nightOwl && worldTicks % 40 == 0) {
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 240, 0, true, false, false));
             }
 
+            if (photophobia && worldTicks % 60 == 0 && w.isDay() && !w.isRaining() && w.isSkyVisible(p.getBlockPos()) && p.getEquippedStack(EquipmentSlot.HEAD).isEmpty()) {
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 100, 0, true, false, true));
+            }
+
             if (worldTicks % 80 == 0) {
-                if (isNomad && p.getHungerManager().getFoodLevel() < 20) {
+                if ((isNomad || fastMetab) && p.getHungerManager().getFoodLevel() < 20) {
                     p.getHungerManager().add(1, 0.2f);
+                }
+                if (fastMetab && p.getHealth() < p.getMaxHealth() && p.getHungerManager().getFoodLevel() >= 18) {
+                    p.heal(1.0f);
                 }
                 if (slowMetab && p.isSprinting()) {
                     p.addExhaustion(1.2f);
@@ -425,13 +460,6 @@ public final class SandevistanMod implements ModInitializer {
                 boolean hasTough = toughAttr.hasModifier(ARMS_TOUGHNESS_MOD_ID);
                 if (hasArms && !hasTough) toughAttr.addTemporaryModifier(new EntityAttributeModifier(ARMS_TOUGHNESS_MOD_ID, 1.0, EntityAttributeModifier.Operation.ADD_VALUE));
                 else if (!hasArms && hasTough) toughAttr.removeModifier(ARMS_TOUGHNESS_MOD_ID);
-            }
-
-            EntityAttributeInstance dmgAttr = p.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
-            if (dmgAttr != null) {
-                boolean hasDmg = dmgAttr.hasModifier(ARMS_DAMAGE_MOD_ID);
-                if (hasArms && !hasDmg) dmgAttr.addTemporaryModifier(new EntityAttributeModifier(ARMS_DAMAGE_MOD_ID, 2.0, EntityAttributeModifier.Operation.ADD_VALUE));
-                else if (!hasArms && hasDmg) dmgAttr.removeModifier(ARMS_DAMAGE_MOD_ID);
             }
 
             EntityAttributeInstance spdAttr = p.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_SPEED);
