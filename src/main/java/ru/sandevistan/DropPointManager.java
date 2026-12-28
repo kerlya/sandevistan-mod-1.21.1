@@ -211,7 +211,7 @@ public final class DropPointManager {
 
         int batchesToSell = sellAll ? batchesAvailable : 1;
         int itemsToRemove = batchesToSell * target.batchSize();
-        long earnedEddies = batchesToSell * target.price();
+        long earnedEddies = Math.round(batchesToSell * target.price() * LifepathManager.getDropPointSellMult(player));
 
         int leftToRemove = itemsToRemove;
         for (int i = 0; i != player.getInventory().size() && leftToRemove > 0; i++) {
