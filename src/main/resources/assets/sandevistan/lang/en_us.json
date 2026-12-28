@@ -237,7 +237,7 @@
   "trait.sandevistan.soft_touch.name": "Soft Touch",
   "trait.sandevistan.soft_touch.desc": "Melee attack damage reduced by -1.5.",
   "trait.sandevistan.photophobia.name": "Photophobia",
-  "trait.sandevistan.photophobia.desc": "Periodic weakness under direct midday sun without a helmet.",
+  "trait.sandevistan.photophobia.desc": "Under direct sun without a helmet, movement slows down and stamina drains faster.",
   "trait.sandevistan.slow_learner.name": "Slow Learner",
   "trait.sandevistan.slow_learner.desc": "-15% Cybertech XP gained from all sources.",
   "trait.sandevistan.brittle_bones.name": "Brittle Bones",
