@@ -43,7 +43,8 @@ public class TraitsScreen extends Screen {
     }
 
     private void playClick() {
-        MinecraftClient.getInstance().getSoundManager().play(
+        var sm = MinecraftClient.getInstance().getSoundManager();
+        sm.play(
             new PositionedSoundInstance(
                 SandevistanMod.UI_CLICK.getId(),
                 SoundCategory.MASTER,
@@ -54,6 +55,7 @@ public class TraitsScreen extends Screen {
                 0.0, 0.0, 0.0, true
             )
         );
+        sm.resumeAll();
     }
 
     private boolean isHovered(double mx, double my, int bx, int by, int bw, int bh) {
