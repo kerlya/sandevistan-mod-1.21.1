@@ -17,12 +17,19 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 import ru.sandevistan.*;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public final class SandevistanClient implements ClientModInitializer {
@@ -37,6 +44,7 @@ public final class SandevistanClient implements ClientModInitializer {
     public static long lastActivateMs = 0L;
     public static long lastReloadSendMs = 0L;
     public static long lastClientShotMs = 0L;
+    public static long lastPsychoSwingMs = 0L;
     public static float adsProgress = 0.0f;
 
     public static boolean clientHasSandevistan = false;
@@ -45,6 +53,9 @@ public final class SandevistanClient implements ClientModInitializer {
     public static int clientCyberLevel = 1;
     public static int clientCyberXp = 0;
     public static int clientCyberNextXp = 100;
+    public static int clientUsedCapacity = 0;
+    public static int clientMaxCapacity = 10;
+    public static boolean clientPsychosisActive = false;
     private static final Set<Integer> PLAYERS_WITH_SANDEVISTAN = new HashSet<>();
 
     public static long clientEddies = 250L;
@@ -62,7 +73,6 @@ public final class SandevistanClient implements ClientModInitializer {
 
     public static String clientLifepath = "pending";
     public static String clientTraits = "";
-
     public static String getKeyLabel(KeyBinding key, String fallback) {
         if (key == null) return fallback;
         return key.getBoundKeyLocalizedText().getString().toUpperCase();
@@ -82,6 +92,7 @@ public final class SandevistanClient implements ClientModInitializer {
         MinecraftClient client = MinecraftClient.getInstance();
         return client.player != null && client.currentScreen == null && clientHasKiroshi && scanKey != null && scanKey.isPressed();
     }
+
     @Override
     public void onInitializeClient() {
         HandledScreens.register(SandevistanMod.CYBERWARE_HANDLER, CyberwareScreen::new);
@@ -129,7 +140,6 @@ public final class SandevistanClient implements ClientModInitializer {
                 registrationHelper.register(new SandevistanBackFeatureRenderer(playerRenderer));
             }
         });
-
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             PLAYERS_WITH_SANDEVISTAN.clear();
             CyberRadioManager.stop();
@@ -138,6 +148,7 @@ public final class SandevistanClient implements ClientModInitializer {
             adsProgress = 0.0f;
             clientLifepath = "pending";
             clientTraits = "";
+            clientPsychosisActive = false;
         });
 
         ClientPlayNetworking.registerGlobalReceiver(SyncCyberwarePayload.ID,
@@ -148,6 +159,9 @@ public final class SandevistanClient implements ClientModInitializer {
                 clientCyberLevel = payload.cyberLevel();
                 clientCyberXp = payload.cyberXp();
                 clientCyberNextXp = payload.cyberNextXp();
+                clientUsedCapacity = payload.usedCapacity();
+                clientMaxCapacity = payload.maxCapacity();
+                clientPsychosisActive = payload.psychosisActive();
             }));
 
         ClientPlayNetworking.registerGlobalReceiver(SyncBackVisualPayload.ID,
@@ -204,6 +218,10 @@ public final class SandevistanClient implements ClientModInitializer {
                 client.setScreen(new LifepathScreen());
             }
 
+            if (client.player != null && clientPsychosisActive && client.world != null) {
+                runPsychosisBerserkTick(client);
+            }
+
             while (menuKey.wasPressed()) {
                 if (client.player != null && client.getNetworkHandler() != null) ClientPlayNetworking.send(new OpenCyberwarePayload());
             }
@@ -256,7 +274,7 @@ public final class SandevistanClient implements ClientModInitializer {
                         }
                     }
                 } else {
-                    adsProgress = Math.max(0.0f, adsProgress - 0.25f);
+                    adsProgress = 0.0f;
                 }
             } else {
                 adsProgress = 0.0f;
@@ -282,5 +300,60 @@ public final class SandevistanClient implements ClientModInitializer {
                 }
             }
         });
+    }
+
+    private static void runPsychosisBerserkTick(MinecraftClient client) {
+        if (client.player == null || client.world == null || client.interactionManager == null) return;
+        Box box = client.player.getBoundingBox().expand(14.0);
+        List<Entity> candidates = client.world.getOtherEntities(client.player, box, e -> e instanceof LivingEntity le && le.isAlive() && !le.isSpectator());
+
+        LivingEntity target = null;
+        double bestDist = Double.MAX_VALUE;
+        for (Entity e : candidates) {
+            double d = e.squaredDistanceTo(client.player);
+            if (d < bestDist) {
+                bestDist = d;
+                target = (LivingEntity) e;
+            }
+        }
+
+        long now = System.currentTimeMillis();
+        if (target != null) {
+            Vec3d eye = client.player.getEyePos();
+            Vec3d tCenter = target.getBoundingBox().getCenter();
+            double dx = tCenter.x - eye.x;
+            double dy = tCenter.y - eye.y;
+            double dz = tCenter.z - eye.z;
+            double horiz = Math.sqrt(dx * dx + dz * dz);
+
+            float targetYaw = (float) (MathHelper.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0f;
+            float targetPitch = (float) (-(MathHelper.atan2(dy, horiz) * (180.0 / Math.PI)));
+            client.player.setYaw(MathHelper.lerpAngleDegrees(0.45f, client.player.getYaw(), targetYaw));
+            client.player.setPitch(MathHelper.lerp(0.45f, client.player.getPitch(), targetPitch));
+
+            if (bestDist > 6.5) {
+                float rad = client.player.getYaw() * 0.017453292f;
+                double dashX = -MathHelper.sin(rad) * 0.28;
+                double dashZ = MathHelper.cos(rad) * 0.28;
+                client.player.setVelocity(dashX, client.player.getVelocity().y, dashZ);
+            }
+
+            ItemStack main = client.player.getMainHandStack();
+            if (main.isOf(SandevistanMod.SARATOGA_M221) && SaratogaItem.getAmmo(main) > 0 && !client.player.getItemCooldownManager().isCoolingDown(SandevistanMod.SARATOGA_M221)) {
+                if (now - lastClientShotMs >= 160L) {
+                    lastClientShotMs = now;
+                    ClientPlayNetworking.send(new ShootWeaponPayload(false));
+                }
+            } else if (bestDist <= 12.25 && now - lastPsychoSwingMs >= 320L) {
+                lastPsychoSwingMs = now;
+                client.interactionManager.attackEntity(client.player, target);
+                client.player.swingHand(Hand.MAIN_HAND);
+            }
+        } else {
+            float twitchYaw = (client.player.getRandom().nextFloat() - 0.5f) * 8.0f;
+            float twitchPitch = (client.player.getRandom().nextFloat() - 0.5f) * 4.0f;
+            client.player.setYaw(client.player.getYaw() + twitchYaw);
+            client.player.setPitch(MathHelper.clamp(client.player.getPitch() + twitchPitch, -85.0f, 85.0f));
+        }
     }
 }
