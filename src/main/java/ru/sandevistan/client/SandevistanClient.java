@@ -60,6 +60,9 @@ public final class SandevistanClient implements ClientModInitializer {
     public static long clientReward = 0L;
     public static long clientDeadlineMs = 0L;
 
+    public static String clientLifepath = "pending";
+    public static String clientTraits = "";
+
     public static String getKeyLabel(KeyBinding key, String fallback) {
         if (key == null) return fallback;
         return key.getBoundKeyLocalizedText().getString().toUpperCase();
@@ -133,6 +136,8 @@ public final class SandevistanClient implements ClientModInitializer {
             clientCallState = 0;
             clientHasUnreadSms = false;
             adsProgress = 0.0f;
+            clientLifepath = "pending";
+            clientTraits = "";
         });
 
         ClientPlayNetworking.registerGlobalReceiver(SyncCyberwarePayload.ID,
@@ -165,6 +170,14 @@ public final class SandevistanClient implements ClientModInitializer {
                 clientGoal = payload.goal();
                 clientReward = payload.reward();
                 clientDeadlineMs = payload.deadlineMs();
+                clientLifepath = payload.lifepath();
+                clientTraits = payload.traitsJoined();
+
+                if (clientLifepath.isEmpty() && context.client().player != null
+                    && !(context.client().currentScreen instanceof LifepathScreen)
+                    && !(context.client().currentScreen instanceof TraitsScreen)) {
+                    context.client().setScreen(new LifepathScreen());
+                }
             }));
 
         ClientPlayNetworking.registerGlobalReceiver(OpenShopPayload.ID,
@@ -184,6 +197,12 @@ public final class SandevistanClient implements ClientModInitializer {
         reloadKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.sandevistan.reload", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.sandevistan"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             CyberRadioManager.tick(client);
+
+            if (client.player != null && "".equals(clientLifepath)
+                && !(client.currentScreen instanceof LifepathScreen)
+                && !(client.currentScreen instanceof TraitsScreen)) {
+                client.setScreen(new LifepathScreen());
+            }
 
             while (menuKey.wasPressed()) {
                 if (client.player != null && client.getNetworkHandler() != null) ClientPlayNetworking.send(new OpenCyberwarePayload());
@@ -225,8 +244,12 @@ public final class SandevistanClient implements ClientModInitializer {
                             ClientPlayNetworking.send(new ShootWeaponPayload(aimingNow));
 
                             if (SaratogaItem.getAmmo(main) > 0) {
-                                float recoilPitch = aimingNow ? 0.45f : 0.85f;
-                                float recoilYaw = (client.player.getRandom().nextFloat() - 0.5f) * (aimingNow ? 0.35f : 0.7f);
+                                float recoilMult = 1.0f;
+                                if (clientTraits.contains("cold_blooded")) recoilMult *= 0.80f;
+                                if (!aimingNow && clientTraits.contains("clumsy_shooter")) recoilMult *= 1.25f;
+
+                                float recoilPitch = (aimingNow ? 0.45f : 0.85f) * recoilMult;
+                                float recoilYaw = (client.player.getRandom().nextFloat() - 0.5f) * (aimingNow ? 0.35f : 0.7f) * recoilMult;
                                 client.player.setPitch(Math.max(-90.0f, client.player.getPitch() - recoilPitch));
                                 client.player.setYaw(client.player.getYaw() + recoilYaw);
                             }
