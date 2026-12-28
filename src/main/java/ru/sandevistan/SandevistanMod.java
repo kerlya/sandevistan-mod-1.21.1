@@ -111,6 +111,9 @@ public final class SandevistanMod implements ModInitializer {
     private static final Identifier ARMS_TOUGHNESS_MOD_ID = Identifier.of("sandevistan", "metal_arms_toughness");
     private static final Identifier ARMS_DAMAGE_MOD_ID = Identifier.of("sandevistan", "metal_arms_damage");
     private static final Identifier ARMS_SPEED_MOD_ID = Identifier.of("sandevistan", "metal_arms_speed");
+    private static final Identifier TRAIT_ARMOR_ID = Identifier.of("sandevistan", "trait_thick_skinned");
+    private static final Identifier TRAIT_HEALTH_ID = Identifier.of("sandevistan", "trait_fragile");
+    private static final Identifier TRAIT_SPEED_ID = Identifier.of("sandevistan", "trait_athlete");
 
     private static final SoundEvent ACTIVATE = sound("activate");
     public static final SoundEvent RINGTONE = sound("ringtone");
@@ -184,6 +187,7 @@ public final class SandevistanMod implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(ReloadWeaponPayload.ID, ReloadWeaponPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(ShootWeaponPayload.ID, ShootWeaponPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(SellItemPayload.ID, SellItemPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(SelectCharacterPayload.ID, SelectCharacterPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(SyncCyberwarePayload.ID, SyncCyberwarePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(SyncBackVisualPayload.ID, SyncBackVisualPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(SyncPhonePayload.ID, SyncPhonePayload.CODEC);
@@ -218,6 +222,9 @@ public final class SandevistanMod implements ModInitializer {
             LAST_USE_TIME.remove(id);
             PSYCHOSIS_END.remove(id);
 
+            String lp = CyberwareStorage.get(server).getLifepath(id);
+            LifepathManager.applyNamePrefix(p, lp);
+
             forceSyncCyberware(p);
             boolean hasSandy = hasSandevistanEquipped(p);
             for (ServerPlayerEntity other : server.getPlayerManager().getPlayerList()) {
@@ -229,6 +236,10 @@ public final class SandevistanMod implements ModInitializer {
 
         ServerPlayNetworking.registerGlobalReceiver(ActivatePayload.ID,
             (payload, context) -> context.server().execute(() -> activate(context.player())));
+
+        ServerPlayNetworking.registerGlobalReceiver(SelectCharacterPayload.ID,
+            (payload, context) -> context.server().execute(() ->
+                LifepathManager.handleSelect(context.player(), payload.lifepath(), payload.traitsJoined())));
 
         ServerPlayNetworking.registerGlobalReceiver(ShootWeaponPayload.ID,
             (payload, context) -> context.server().execute(() ->
@@ -315,11 +326,12 @@ public final class SandevistanMod implements ModInitializer {
         COOLDOWN.put(id, now + COOLDOWN_MS);
         p.getServerWorld().playSound(null, p.getBlockPos(), ACTIVATE, SoundCategory.PLAYERS, 1f, 1f);
 
-        if (count == 3) {
+        int psychoThreshold = LifepathManager.getPsychosisThreshold(p);
+        if (count == psychoThreshold - 1) {
             p.sendMessage(Text.translatable("msg.sandevistan.overload"), true);
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 100, 0, true, false, true));
             p.damage(p.getDamageSources().magic(), 2.0f);
-        } else if (count >= 4) {
+        } else if (count >= psychoThreshold) {
             PSYCHOSIS_END.put(id, now + PSYCHOSIS_MS);
             OVERUSE_COUNT.put(id, 0);
             p.sendMessage(Text.translatable("msg.sandevistan.psychosis"), false);
@@ -330,7 +342,6 @@ public final class SandevistanMod implements ModInitializer {
             p.getServerWorld().playSound(null, p.getBlockPos(), SoundEvents.ENTITY_WARDEN_HEARTBEAT, SoundCategory.PLAYERS, 1.5f, 0.8f);
         }
     }
-
     private static void tick(MinecraftServer server) {
         FixerContractManager.tick(server);
         long now = System.currentTimeMillis();
@@ -356,6 +367,13 @@ public final class SandevistanMod implements ModInitializer {
                 }
             }
 
+            boolean thickSkinned = st.hasTrait(id, "thick_skinned");
+            boolean fragile = st.hasTrait(id, "fragile");
+            boolean athlete = st.hasTrait(id, "athlete");
+            boolean nightOwl = st.hasTrait(id, "night_owl");
+            boolean slowMetab = st.hasTrait(id, "slow_metabolism");
+            boolean isNomad = "nomad".equals(st.getLifepath(id));
+
             EntityAttributeInstance armorAttr = p.getAttributeInstance(EntityAttributes.GENERIC_ARMOR);
             if (armorAttr != null) {
                 boolean hasMod = armorAttr.hasModifier(ARMOR_MOD_ID);
@@ -365,6 +383,41 @@ public final class SandevistanMod implements ModInitializer {
                 boolean hasArmsMod = armorAttr.hasModifier(ARMS_ARMOR_MOD_ID);
                 if (hasArms && !hasArmsMod) armorAttr.addTemporaryModifier(new EntityAttributeModifier(ARMS_ARMOR_MOD_ID, 1.0, EntityAttributeModifier.Operation.ADD_VALUE));
                 else if (!hasArms && hasArmsMod) armorAttr.removeModifier(ARMS_ARMOR_MOD_ID);
+
+                boolean hasTraitArmor = armorAttr.hasModifier(TRAIT_ARMOR_ID);
+                if (thickSkinned && !hasTraitArmor) armorAttr.addTemporaryModifier(new EntityAttributeModifier(TRAIT_ARMOR_ID, 2.0, EntityAttributeModifier.Operation.ADD_VALUE));
+                else if (!thickSkinned && hasTraitArmor) armorAttr.removeModifier(TRAIT_ARMOR_ID);
+            }
+
+            EntityAttributeInstance hpAttr = p.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH);
+            if (hpAttr != null) {
+                boolean hasFragile = hpAttr.hasModifier(TRAIT_HEALTH_ID);
+                if (fragile && !hasFragile) {
+                    hpAttr.addTemporaryModifier(new EntityAttributeModifier(TRAIT_HEALTH_ID, -4.0, EntityAttributeModifier.Operation.ADD_VALUE));
+                    if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
+                } else if (!fragile && hasFragile) {
+                    hpAttr.removeModifier(TRAIT_HEALTH_ID);
+                }
+            }
+
+            EntityAttributeInstance moveAttr = p.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);
+            if (moveAttr != null) {
+                boolean hasAth = moveAttr.hasModifier(TRAIT_SPEED_ID);
+                if (athlete && !hasAth) moveAttr.addTemporaryModifier(new EntityAttributeModifier(TRAIT_SPEED_ID, 0.15, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                else if (!athlete && hasAth) moveAttr.removeModifier(TRAIT_SPEED_ID);
+            }
+
+            if (nightOwl && worldTicks % 40 == 0) {
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 240, 0, true, false, false));
+            }
+
+            if (worldTicks % 80 == 0) {
+                if (isNomad && p.getHungerManager().getFoodLevel() < 20) {
+                    p.getHungerManager().add(1, 0.2f);
+                }
+                if (slowMetab && p.isSprinting()) {
+                    p.addExhaustion(1.2f);
+                }
             }
 
             EntityAttributeInstance toughAttr = p.getAttributeInstance(EntityAttributes.GENERIC_ARMOR_TOUGHNESS);
