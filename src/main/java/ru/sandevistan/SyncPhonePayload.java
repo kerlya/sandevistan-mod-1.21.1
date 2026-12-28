@@ -17,7 +17,9 @@ public record SyncPhonePayload(
     int progress,
     int goal,
     long reward,
-    long deadlineMs
+    long deadlineMs,
+    String lifepath,
+    String traitsJoined
 ) implements CustomPayload {
     public static final Id<SyncPhonePayload> ID = new Id<>(Identifier.of("sandevistan", "sync_phone"));
     public static final PacketCodec<RegistryByteBuf, SyncPhonePayload> CODEC = PacketCodec.of(
@@ -34,11 +36,14 @@ public record SyncPhonePayload(
             buf.writeVarInt(value.goal);
             buf.writeVarLong(value.reward);
             buf.writeVarLong(value.deadlineMs);
+            buf.writeString(value.lifepath);
+            buf.writeString(value.traitsJoined);
         },
         buf -> new SyncPhonePayload(
             buf.readVarLong(), buf.readString(), buf.readString(), buf.readBoolean(),
             buf.readVarInt(), buf.readString(), buf.readString(), buf.readString(),
-            buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong()
+            buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(),
+            buf.readString(), buf.readString()
         )
     );
 
