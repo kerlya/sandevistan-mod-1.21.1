@@ -73,8 +73,9 @@ public final class RipperdocManager {
         }
         if (selected == null) return;
 
+        long finalPrice = LifepathManager.getShopPrice(p, selected.price());
         CyberwareStorage storage = CyberwareStorage.get(p.getServer());
-        if (!storage.spendEddies(p.getUuid(), selected.price(), selected.id().toUpperCase())) {
+        if (!storage.spendEddies(p.getUuid(), finalPrice, selected.id().toUpperCase())) {
             p.sendMessage(Text.translatable("msg.sandevistan.bank.no_funds"), true);
             p.playSoundToPlayer(SoundEvents.BLOCK_NOTE_BLOCK_BASS.value(), SoundCategory.MASTER, 0.8f, 0.6f);
             return;
@@ -87,7 +88,7 @@ public final class RipperdocManager {
         }
 
         p.playSoundToPlayer(SoundEvents.ENTITY_PLAYER_LEVELUP, SoundCategory.MASTER, 0.9f, 1.4f);
-        p.sendMessage(Text.translatable("msg.sandevistan.shop.bought", itemName, selected.price()), false);
+        p.sendMessage(Text.translatable("msg.sandevistan.shop.bought", itemName, finalPrice), false);
         FixerContractManager.syncPlayer(p);
     }
 }
