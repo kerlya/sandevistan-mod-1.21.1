@@ -24,6 +24,7 @@ public final class LifepathManager {
         new TraitDef("cold_blooded", -4, true),
         new TraitDef("iron_nerves", -4, true),
         new TraitDef("thick_skinned", -4, true),
+        new TraitDef("chrome_enthusiast", -3, true),
         new TraitDef("tough", -3, true),
         new TraitDef("self_taught", -3, true),
         new TraitDef("night_owl", -2, true),
@@ -35,6 +36,7 @@ public final class LifepathManager {
 
         new TraitDef("weak_nerves", 4, false),
         new TraitDef("fragile", 4, false),
+        new TraitDef("chrome_intolerance", 3, false),
         new TraitDef("clumsy_shooter", 3, false),
         new TraitDef("unlucky", 3, false),
         new TraitDef("debtor", 2, false),
@@ -51,6 +53,8 @@ public final class LifepathManager {
         Map.entry("clumsy_shooter", "cold_blooded"),
         Map.entry("iron_nerves", "weak_nerves"),
         Map.entry("weak_nerves", "iron_nerves"),
+        Map.entry("chrome_enthusiast", "chrome_intolerance"),
+        Map.entry("chrome_intolerance", "chrome_enthusiast"),
         Map.entry("tough", "fragile"),
         Map.entry("fragile", "tough"),
         Map.entry("self_taught", "slow_learner"),
@@ -67,6 +71,34 @@ public final class LifepathManager {
 
     public static String getConflict(String id) {
         return CONFLICTS.getOrDefault(id, "");
+    }
+
+    public static int getItemCapacityCost(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return 0;
+        if (stack.isOf(SandevistanMod.SANDEVISTAN)) return 6;
+        if (stack.isOf(SandevistanMod.METAL_ARMS)) return 4;
+        if (stack.isOf(SandevistanMod.KIROSHI_MK1)) return 3;
+        return 2;
+    }
+
+    public static int getUsedCyberwareCapacity(ServerPlayerEntity p) {
+        if (p.getServer() == null) return 0;
+        var slots = CyberwareStorage.get(p.getServer()).getSlots(p.getUuid());
+        int total = 0;
+        for (int i = 0; i < slots.size(); i++) {
+            total += getItemCapacityCost(slots.get(i));
+        }
+        return total;
+    }
+
+    public static int getMaxCyberwareCapacity(ServerPlayerEntity p) {
+        if (p.getServer() == null) return 10;
+        CyberwareStorage st = CyberwareStorage.get(p.getServer());
+        int lvl = st.getLevel(p.getUuid());
+        int cap = 10 + Math.max(0, lvl - 1) * 2;
+        if (st.hasTrait(p.getUuid(), "chrome_enthusiast")) cap += 4;
+        if (st.hasTrait(p.getUuid(), "chrome_intolerance")) cap -= 4;
+        return Math.max(4, cap);
     }
 
     public static int getBasePoints(String lifepath) {
