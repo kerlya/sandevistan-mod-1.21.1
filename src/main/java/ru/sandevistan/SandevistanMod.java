@@ -440,7 +440,8 @@ public final class SandevistanMod implements ModInitializer {
             }
 
             if (photophobia && worldTicks % 60 == 0 && w.isDay() && !w.isRaining() && w.isSkyVisible(p.getBlockPos()) && p.getEquippedStack(EquipmentSlot.HEAD).isEmpty()) {
-                p.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 100, 0, true, false, true));
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 0, true, false, true));
+                p.addExhaustion(0.4f);
             }
 
             if (worldTicks % 80 == 0) {
