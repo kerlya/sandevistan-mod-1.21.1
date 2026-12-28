@@ -121,6 +121,35 @@ public final class SandevistanMod implements ModInitializer {
     public static final SoundEvent SCAVENGER_HURT = sound("scavenger_hurt");
     public static final SoundEvent SCAVENGER_DEATH = sound("scavenger_death");
 
+    public static final SoundEvent RADIO_TRACK_1 = sound("radio_track_1");
+    public static final SoundEvent RADIO_TRACK_2 = sound("radio_track_2");
+    public static final SoundEvent RADIO_TRACK_3 = sound("radio_track_3");
+    public static final SoundEvent RADIO_TRACK_4 = sound("radio_track_4");
+    public static final SoundEvent RADIO_TRACK_5 = sound("radio_track_5");
+    public static final SoundEvent RADIO_TRACK_6 = sound("radio_track_6");
+    public static final SoundEvent RADIO_TRACK_7 = sound("radio_track_7");
+    public static final SoundEvent RADIO_TRACK_8 = sound("radio_track_8");
+    public static final SoundEvent RADIO_TRACK_9 = sound("radio_track_9");
+    public static final SoundEvent RADIO_TRACK_10 = sound("radio_track_10");
+    public static final SoundEvent RADIO_TRACK_11 = sound("radio_track_11");
+    public static final SoundEvent RADIO_TRACK_12 = sound("radio_track_12");
+    public static final SoundEvent RADIO_TRACK_13 = sound("radio_track_13");
+    public static final SoundEvent RADIO_TRACK_14 = sound("radio_track_14");
+    public static final SoundEvent RADIO_TRACK_15 = sound("radio_track_15");
+    public static final SoundEvent RADIO_TRACK_16 = sound("radio_track_16");
+    public static final SoundEvent RADIO_TRACK_17 = sound("radio_track_17");
+    public static final SoundEvent RADIO_TRACK_18 = sound("radio_track_18");
+    public static final SoundEvent RADIO_TRACK_19 = sound("radio_track_19");
+    public static final SoundEvent RADIO_TRACK_20 = sound("radio_track_20");
+    public static final SoundEvent RADIO_AD_1 = sound("radio_ad_1");
+    public static final SoundEvent RADIO_AD_2 = sound("radio_ad_2");
+    public static final SoundEvent RADIO_AD_3 = sound("radio_ad_3");
+    public static final SoundEvent RADIO_AD_4 = sound("radio_ad_4");
+    public static final SoundEvent RADIO_AD_5 = sound("radio_ad_5");
+    public static final SoundEvent RADIO_AD_6 = sound("radio_ad_6");
+    public static final SoundEvent RADIO_AD_7 = sound("radio_ad_7");
+    public static final SoundEvent RADIO_AD_8 = sound("radio_ad_8");
+
     private static final Map<UUID, Long> ACTIVE = new HashMap<>();
     private static final Map<UUID, Long> COOLDOWN = new HashMap<>();
     private static final Map<UUID, Integer> OVERUSE_COUNT = new HashMap<>();
