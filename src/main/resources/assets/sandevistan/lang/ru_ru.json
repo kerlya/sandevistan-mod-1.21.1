@@ -237,7 +237,7 @@
   "trait.sandevistan.soft_touch.name": "Мягкотелый",
   "trait.sandevistan.soft_touch.desc": "Урон в ближнем бою снижен на -1.5 единицы.",
   "trait.sandevistan.photophobia.name": "Светобоязнь",
-  "trait.sandevistan.photophobia.desc": "На ярком солнце без шлема периодически накладывается слабость.",
+  "trait.sandevistan.photophobia.desc": "На ярком солнце без шлема снижается скорость и быстрее тратится выносливость.",
   "trait.sandevistan.slow_learner.name": "Медл. ученик",
   "trait.sandevistan.slow_learner.desc": "-15% к получаемому опыту техники (XP).",
   "trait.sandevistan.brittle_bones.name": "Хрупкие кости",
