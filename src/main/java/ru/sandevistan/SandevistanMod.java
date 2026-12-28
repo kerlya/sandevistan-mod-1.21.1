@@ -177,6 +177,10 @@ public final class SandevistanMod implements ModInitializer {
     public static boolean isSandevistanActive(ServerPlayerEntity p) {
         return ACTIVE.getOrDefault(p.getUuid(), 0L) > System.currentTimeMillis();
     }
+
+    public static boolean isCyberpsychosisActive(ServerPlayerEntity p) {
+        return PSYCHOSIS_END.getOrDefault(p.getUuid(), 0L) > System.currentTimeMillis();
+    }
     @Override
     public void onInitialize() {
         FabricDefaultAttributeRegistry.register(RIPPERDOC_ENTITY, RipperdocEntity.createRipperdocAttributes());
@@ -311,9 +315,26 @@ public final class SandevistanMod implements ModInitializer {
         int lvl = st.getLevel(id);
         int xp = st.getXp(id);
         int next = st.getXpForNextLevel(lvl);
-        String sig = hasSandy + ":" + hasKiroshi + ":" + hasArms + ":" + lvl + ":" + xp;
+        int usedCap = LifepathManager.getUsedCyberwareCapacity(p);
+        int maxCap = LifepathManager.getMaxCyberwareCapacity(p);
+        boolean psycho = isCyberpsychosisActive(p);
+        String sig = hasSandy + ":" + hasKiroshi + ":" + hasArms + ":" + lvl + ":" + xp + ":" + usedCap + ":" + maxCap + ":" + psycho;
         LAST_SYNCED_SIG.put(id, sig);
-        ServerPlayNetworking.send(p, new SyncCyberwarePayload(hasSandy, hasKiroshi, hasArms, lvl, xp, next));
+        ServerPlayNetworking.send(p, new SyncCyberwarePayload(hasSandy, hasKiroshi, hasArms, lvl, xp, next, usedCap, maxCap, psycho));
+    }
+
+    public static void triggerPsychosis(ServerPlayerEntity p, long now) {
+        UUID id = p.getUuid();
+        if (PSYCHOSIS_END.getOrDefault(id, 0L) > now) return;
+        PSYCHOSIS_END.put(id, now + PSYCHOSIS_MS);
+        OVERUSE_COUNT.put(id, 0);
+        p.sendMessage(Text.translatable("msg.sandevistan.psychosis"), false);
+        p.damage(p.getDamageSources().magic(), 3.0f);
+        p.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 220, 0, true, false, true));
+        p.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 300, 2, true, false, true));
+        p.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, 300, 1, true, false, true));
+        p.getServerWorld().playSound(null, p.getBlockPos(), SoundEvents.ENTITY_WARDEN_HEARTBEAT, SoundCategory.PLAYERS, 1.5f, 0.75f);
+        forceSyncCyberware(p);
     }
 
     private static void activate(ServerPlayerEntity p) {
@@ -336,14 +357,7 @@ public final class SandevistanMod implements ModInitializer {
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 100, 0, true, false, true));
             p.damage(p.getDamageSources().magic(), 2.0f);
         } else if (count >= psychoThreshold) {
-            PSYCHOSIS_END.put(id, now + PSYCHOSIS_MS);
-            OVERUSE_COUNT.put(id, 0);
-            p.sendMessage(Text.translatable("msg.sandevistan.psychosis"), false);
-            p.damage(p.getDamageSources().magic(), 4.0f);
-            p.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 300, 1, true, false, true));
-            p.addStatusEffect(new StatusEffectInstance(StatusEffects.DARKNESS, 300, 0, true, false, true));
-            p.addStatusEffect(new StatusEffectInstance(StatusEffects.WITHER, 120, 0, true, false, true));
-            p.getServerWorld().playSound(null, p.getBlockPos(), SoundEvents.ENTITY_WARDEN_HEARTBEAT, SoundCategory.PLAYERS, 1.5f, 0.8f);
+            triggerPsychosis(p, now);
         }
     }
     private static void tick(MinecraftServer server) {
@@ -362,12 +376,33 @@ public final class SandevistanMod implements ModInitializer {
             int lvl = st.getLevel(id);
             int xp = st.getXp(id);
             int next = st.getXpForNextLevel(lvl);
-            String sig = hasSandy + ":" + hasKiroshi + ":" + hasArms + ":" + lvl + ":" + xp;
+            int usedCap = LifepathManager.getUsedCyberwareCapacity(p);
+            int maxCap = LifepathManager.getMaxCyberwareCapacity(p);
+            boolean psychoNow = isCyberpsychosisActive(p);
+            String sig = hasSandy + ":" + hasKiroshi + ":" + hasArms + ":" + lvl + ":" + xp + ":" + usedCap + ":" + maxCap + ":" + psychoNow;
             if (!sig.equals(LAST_SYNCED_SIG.get(id))) {
                 LAST_SYNCED_SIG.put(id, sig);
-                ServerPlayNetworking.send(p, new SyncCyberwarePayload(hasSandy, hasKiroshi, hasArms, lvl, xp, next));
+                ServerPlayNetworking.send(p, new SyncCyberwarePayload(hasSandy, hasKiroshi, hasArms, lvl, xp, next, usedCap, maxCap, psychoNow));
                 for (ServerPlayerEntity otherPlayer : server.getPlayerManager().getPlayerList()) {
                     ServerPlayNetworking.send(otherPlayer, new SyncBackVisualPayload(p.getId(), hasSandy));
+                }
+            }
+
+            int overload = usedCap - maxCap;
+            if (overload > 0 && !psychoNow) {
+                if (worldTicks % 100 == 0) {
+                    w.addParticle(new DustParticleEffect(new Vector3f(1.0f, 0.1f, 0.25f), 1.0f),
+                        p.getX() + (w.random.nextDouble() - 0.5) * 0.8,
+                        p.getY() + 1.1 + (w.random.nextDouble() - 0.5) * 0.6,
+                        p.getZ() + (w.random.nextDouble() - 0.5) * 0.8, 0, 0, 0);
+                }
+                if (worldTicks % 240 == 0) {
+                    float chance = Math.min(0.45f, 0.08f * overload);
+                    if (w.random.nextFloat() < chance) {
+                        p.sendMessage(Text.translatable("msg.sandevistan.chrome_overload"), true);
+                        triggerPsychosis(p, now);
+                        psychoNow = true;
+                    }
                 }
             }
 
@@ -413,7 +448,6 @@ public final class SandevistanMod implements ModInitializer {
                 }
                 if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
             }
-
             EntityAttributeInstance moveAttr = p.getAttributeInstance(EntityAttributes.GENERIC_MOVEMENT_SPEED);
             if (moveAttr != null) {
                 moveAttr.removeModifier(TRAIT_SPEED_ID);
@@ -422,6 +456,7 @@ public final class SandevistanMod implements ModInitializer {
                     moveAttr.addTemporaryModifier(new EntityAttributeModifier(TRAIT_SPEED_ID, spdBonus, EntityAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
                 }
             }
+
             EntityAttributeInstance dmgAttr = p.getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
             if (dmgAttr != null) {
                 boolean hasDmg = dmgAttr.hasModifier(ARMS_DAMAGE_MOD_ID);
@@ -472,16 +507,16 @@ public final class SandevistanMod implements ModInitializer {
 
             long psychosisEnd = PSYCHOSIS_END.getOrDefault(id, 0L);
             if (psychosisEnd > now) {
-                if (worldTicks % 40 == 0) {
+                if (worldTicks % 30 == 0) {
                     SoundEvent hallucination = switch (w.random.nextInt(4)) {
                         case 0 -> SoundEvents.ENTITY_ENDERMAN_STARE;
                         case 1 -> SoundEvents.ENTITY_GHAST_SCREAM;
                         case 2 -> SoundEvents.AMBIENT_CAVE.value();
                         default -> SoundEvents.ENTITY_WARDEN_HEARTBEAT;
                     };
-                    p.playSoundToPlayer(hallucination, SoundCategory.HOSTILE, 0.8f, 0.6f + w.random.nextFloat() * 0.5f);
+                    p.playSoundToPlayer(hallucination, SoundCategory.HOSTILE, 0.9f, 0.6f + w.random.nextFloat() * 0.5f);
                 }
-                if (worldTicks % 60 == 0) {
+                if (worldTicks % 50 == 0) {
                     Text glitchText = switch (w.random.nextInt(3)) {
                         case 0 -> Text.translatable("msg.sandevistan.glitch.0");
                         case 1 -> Text.translatable("msg.sandevistan.glitch.1");
@@ -489,7 +524,10 @@ public final class SandevistanMod implements ModInitializer {
                     };
                     p.sendMessage(glitchText, true);
                 }
-                w.addParticle(new DustParticleEffect(new Vector3f(0.9f, 0.05f, 0.05f), 1.2f),
+                if (worldTicks % 40 == 0 && p.getHealth() > 2.0f) {
+                    p.damage(p.getDamageSources().magic(), 1.0f);
+                }
+                w.addParticle(new DustParticleEffect(new Vector3f(0.95f, 0.05f, 0.1f), 1.3f),
                     p.getX() + (w.random.nextDouble() - 0.5),
                     p.getY() + 1.0 + (w.random.nextDouble() - 0.5),
                     p.getZ() + (w.random.nextDouble() - 0.5), 0, 0, 0);
