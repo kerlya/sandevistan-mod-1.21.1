@@ -4,8 +4,11 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.text.OrderedText;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.random.Random;
 import ru.sandevistan.SandevistanMod;
 
 import java.util.List;
@@ -36,7 +39,17 @@ public class LifepathScreen extends Screen {
     }
 
     private void playClick() {
-        MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SandevistanMod.UI_CLICK, 1.0f));
+        MinecraftClient.getInstance().getSoundManager().play(
+            new PositionedSoundInstance(
+                SandevistanMod.UI_CLICK.getId(),
+                SoundCategory.MASTER,
+                1.0f, 1.0f,
+                Random.create(),
+                false, 0,
+                SoundInstance.AttenuationType.NONE,
+                0.0, 0.0, 0.0, true
+            )
+        );
     }
 
     private boolean isHovered(double mx, double my, int bx, int by, int bw, int bh) {
@@ -78,7 +91,6 @@ public class LifepathScreen extends Screen {
 
         return super.mouseClicked(mouseX, mouseY, button);
     }
-
     private void drawCardArt(DrawContext ctx, String path, int ax, int ay, int aw, int ah) {
         if ("nomad".equals(path)) {
             ctx.fill(ax, ay, ax + aw, ay + ah / 2, 0xFF28486B);
@@ -114,6 +126,7 @@ public class LifepathScreen extends Screen {
             ctx.drawText(this.textRenderer, logo, cx - lw / 2, ay + ah - 15, 0xFFCC1122, false);
         }
     }
+
     private void drawFullCyberBackdrop(DrawContext ctx) {
         ctx.fill(0, 0, this.width, this.height, 0xFF060305);
         for (int gx = 0; gx < this.width; gx += 24) {
