@@ -30,8 +30,39 @@ public class CyberwareStorage extends PersistentState {
     private final Map<UUID, ActiveContract> activeContracts = new HashMap<>();
     private final Map<UUID, List<String>> bankHistory = new HashMap<>();
     private final Map<UUID, List<String>> smsMessages = new HashMap<>();
+    private final Map<UUID, String> playerLifepaths = new HashMap<>();
+    private final Map<UUID, String> playerTraits = new HashMap<>();
 
     public record ActiveContract(String fixerName, String kind, String targetType, int progress, int goal, long reward, long deadlineMs) {}
+
+    public String getLifepath(UUID uuid) {
+        return playerLifepaths.getOrDefault(uuid, "");
+    }
+
+    public void setLifepath(UUID uuid, String lifepath) {
+        if (lifepath == null || lifepath.isEmpty()) playerLifepaths.remove(uuid);
+        else playerLifepaths.put(uuid, lifepath);
+        markDirty();
+    }
+
+    public String getTraitsJoined(UUID uuid) {
+        return playerTraits.getOrDefault(uuid, "");
+    }
+
+    public void setTraitsJoined(UUID uuid, String traits) {
+        if (traits == null || traits.isEmpty()) playerTraits.remove(uuid);
+        else playerTraits.put(uuid, traits);
+        markDirty();
+    }
+
+    public boolean hasTrait(UUID uuid, String traitId) {
+        String joined = getTraitsJoined(uuid);
+        if (joined.isEmpty()) return false;
+        for (String t : joined.split(",")) {
+            if (t.equals(traitId)) return true;
+        }
+        return false;
+    }
 
     public DefaultedList<ItemStack> getSlots(UUID uuid) {
         return playerSlots.computeIfAbsent(uuid, k -> DefaultedList.ofSize(SLOT_COUNT, ItemStack.EMPTY));
@@ -64,7 +95,6 @@ public class CyberwareStorage extends PersistentState {
         markDirty();
         return leveledUp;
     }
-
     public long getEddies(UUID uuid) {
         if (!playerEddies.containsKey(uuid)) {
             playerEddies.put(uuid, STARTING_EDDIES);
@@ -72,6 +102,13 @@ public class CyberwareStorage extends PersistentState {
             markDirty();
         }
         return playerEddies.get(uuid);
+    }
+
+    public void setStartingBalance(UUID uuid, long amount, String tag) {
+        playerEddies.put(uuid, Math.max(0L, amount));
+        getHistory(uuid).clear();
+        addHistory(uuid, "+€$" + amount + " [" + tag + "]");
+        markDirty();
     }
 
     public void addEddies(UUID uuid, long amount, String reason) {
@@ -121,6 +158,7 @@ public class CyberwareStorage extends PersistentState {
         else activeContracts.put(uuid, contract);
         markDirty();
     }
+
     public Inventory getInventory(PlayerEntity player) {
         DefaultedList<ItemStack> items = getSlots(player.getUuid());
         return new Inventory() {
@@ -134,7 +172,6 @@ public class CyberwareStorage extends PersistentState {
             }
             @Override public ItemStack removeStack(int slot) {
                 ItemStack res = Inventories.removeStack(items, slot);
-                markDirty();
                 return res;
             }
             @Override public void setStack(int slot, ItemStack stack) {
@@ -148,7 +185,6 @@ public class CyberwareStorage extends PersistentState {
             @Override public void clear() { items.clear(); markDirty(); }
         };
     }
-
     @Override
     public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
         NbtCompound users = new NbtCompound();
@@ -170,6 +206,14 @@ public class CyberwareStorage extends PersistentState {
         NbtCompound xpTag = new NbtCompound();
         playerXp.forEach((uuid, xp) -> xpTag.putInt(uuid.toString(), xp));
         nbt.put("Xp", xpTag);
+
+        NbtCompound lifeTag = new NbtCompound();
+        playerLifepaths.forEach((uuid, lp) -> lifeTag.putString(uuid.toString(), lp));
+        nbt.put("Lifepaths", lifeTag);
+
+        NbtCompound traitsTag = new NbtCompound();
+        playerTraits.forEach((uuid, tr) -> traitsTag.putString(uuid.toString(), tr));
+        nbt.put("Traits", traitsTag);
 
         NbtCompound contractsTag = new NbtCompound();
         activeContracts.forEach((uuid, c) -> {
@@ -217,6 +261,10 @@ public class CyberwareStorage extends PersistentState {
         for (String key : levelsTag.getKeys()) state.playerLevels.put(UUID.fromString(key), levelsTag.getInt(key));
         NbtCompound xpTag = nbt.getCompound("Xp");
         for (String key : xpTag.getKeys()) state.playerXp.put(UUID.fromString(key), xpTag.getInt(key));
+        NbtCompound lifeTag = nbt.getCompound("Lifepaths");
+        for (String key : lifeTag.getKeys()) state.playerLifepaths.put(UUID.fromString(key), lifeTag.getString(key));
+        NbtCompound traitsTag = nbt.getCompound("Traits");
+        for (String key : traitsTag.getKeys()) state.playerTraits.put(UUID.fromString(key), traitsTag.getString(key));
 
         NbtCompound contractsTag = nbt.getCompound("Contracts");
         for (String key : contractsTag.getKeys()) {
