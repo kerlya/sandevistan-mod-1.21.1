@@ -1,6 +1,7 @@
 package ru.sandevistan.client;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -84,6 +85,7 @@ public final class SandevistanClient implements ClientModInitializer {
         EntityRendererRegistry.register(SandevistanMod.RIPPERDOC_ENTITY, RipperdocEntityRenderer::new);
         EntityRendererRegistry.register(SandevistanMod.SCAVENGER_ENTITY, ScavengerEntityRenderer::new);
         SandevistanHud.register();
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> CyberRadioManager.registerCommands(dispatcher));
 
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (screen instanceof CraftingScreen) {
@@ -127,6 +129,7 @@ public final class SandevistanClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             PLAYERS_WITH_SANDEVISTAN.clear();
+            CyberRadioManager.stop();
             clientCallState = 0;
             clientHasUnreadSms = false;
             adsProgress = 0.0f;
@@ -180,6 +183,8 @@ public final class SandevistanClient implements ClientModInitializer {
         rejectCallKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.sandevistan.reject", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_N, "category.sandevistan"));
         reloadKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.sandevistan.reload", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, "category.sandevistan"));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            CyberRadioManager.tick(client);
+
             while (menuKey.wasPressed()) {
                 if (client.player != null && client.getNetworkHandler() != null) ClientPlayNetworking.send(new OpenCyberwarePayload());
             }
