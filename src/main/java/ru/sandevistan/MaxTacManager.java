@@ -107,8 +107,8 @@ public final class MaxTacManager {
         ServerWorld world = player.getServerWorld();
         ServerPlayNetworking.send(player, new MaxTacLandingPayload(1800));
 
-        world.playSound(null, player.getBlockPos(), SandevistanMod.MAXTAC_SIREN, SoundCategory.HOSTILE, 1.3f, 1.0f);
-        world.playSound(null, player.getBlockPos(), SandevistanMod.MAXTAC_LAND, SoundCategory.HOSTILE, 1.5f, 0.9f);
+        player.playSoundToPlayer(SandevistanMod.MAXTAC_SIREN, SoundCategory.MASTER, 1.0f, 1.0f);
+        player.playSoundToPlayer(SandevistanMod.MAXTAC_LAND, SoundCategory.MASTER, 1.0f, 1.0f);
         player.sendMessage(Text.translatable("msg.sandevistan.maxtac_deployed"), false);
 
         for (int i = 0; i < 3; i++) {
