@@ -10,6 +10,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.DoorBlock;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.CraftingScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
@@ -19,11 +21,15 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.WaterCreatureEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
@@ -304,13 +310,19 @@ public final class SandevistanClient implements ClientModInitializer {
 
     private static void runPsychosisBerserkTick(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
-        Box box = client.player.getBoundingBox().expand(14.0);
-        List<Entity> candidates = client.world.getOtherEntities(client.player, box, e -> e instanceof LivingEntity le && le.isAlive() && !le.isSpectator());
+        Box box = client.player.getBoundingBox().expand(16.0);
+        List<Entity> candidates = client.world.getOtherEntities(client.player, box,
+            e -> e instanceof LivingEntity le
+                && le.isAlive()
+                && !le.isSpectator()
+                && !(le instanceof WaterCreatureEntity)
+                && Math.abs(le.getY() - client.player.getY()) <= 5.0);
 
         LivingEntity target = null;
         double bestDist = Double.MAX_VALUE;
         for (Entity e : candidates) {
             double d = e.squaredDistanceTo(client.player);
+            if (!client.player.canSee(e)) d += 25.0;
             if (d < bestDist) {
                 bestDist = d;
                 target = (LivingEntity) e;
@@ -318,6 +330,16 @@ public final class SandevistanClient implements ClientModInitializer {
         }
 
         long now = System.currentTimeMillis();
+        ItemStack main = client.player.getMainHandStack();
+        boolean hasSaratoga = main.isOf(SandevistanMod.SARATOGA_M221);
+        boolean reloading = hasSaratoga && client.player.getItemCooldownManager().isCoolingDown(SandevistanMod.SARATOGA_M221);
+
+        if (hasSaratoga && SaratogaItem.getAmmo(main) <= 0 && !reloading && now - lastReloadSendMs >= 600L) {
+            lastReloadSendMs = now;
+            if (client.player.isUsingItem()) client.player.stopUsingItem();
+            ClientPlayNetworking.send(new ReloadWeaponPayload());
+        }
+
         if (target != null) {
             Vec3d eye = client.player.getEyePos();
             Vec3d tCenter = target.getBoundingBox().getCenter();
@@ -331,27 +353,46 @@ public final class SandevistanClient implements ClientModInitializer {
             client.player.setYaw(MathHelper.lerpAngleDegrees(0.45f, client.player.getYaw(), targetYaw));
             client.player.setPitch(MathHelper.lerp(0.45f, client.player.getPitch(), targetPitch));
 
-            if (bestDist > 6.5) {
-                float rad = client.player.getYaw() * 0.017453292f;
-                double dashX = -MathHelper.sin(rad) * 0.28;
-                double dashZ = MathHelper.cos(rad) * 0.28;
-                client.player.setVelocity(dashX, client.player.getVelocity().y, dashZ);
+            float rad = client.player.getYaw() * 0.017453292f;
+            double dirX = -MathHelper.sin(rad);
+            double dirZ = MathHelper.cos(rad);
+
+            BlockPos frontFeet = BlockPos.ofFloored(
+                client.player.getX() + dirX * 1.1, client.player.getY(), client.player.getZ() + dirZ * 1.1);
+            for (int dyDoor = 0; dyDoor <= 1; dyDoor++) {
+                BlockPos checkPos = frontFeet.up(dyDoor);
+                BlockState st = client.world.getBlockState(checkPos);
+                if (st.getBlock() instanceof DoorBlock && !st.get(DoorBlock.OPEN)) {
+                    BlockHitResult hit = new BlockHitResult(
+                        Vec3d.ofCenter(checkPos), Direction.NORTH, checkPos, false);
+                    client.interactionManager.interactBlock(client.player, Hand.MAIN_HAND, hit);
+                    client.player.swingHand(Hand.MAIN_HAND);
+                    break;
+                }
             }
 
-            ItemStack main = client.player.getMainHandStack();
-            if (main.isOf(SandevistanMod.SARATOGA_M221) && SaratogaItem.getAmmo(main) > 0 && !client.player.getItemCooldownManager().isCoolingDown(SandevistanMod.SARATOGA_M221)) {
+            double realDistSq = target.squaredDistanceTo(client.player);
+            if (realDistSq > 6.5) {
+                client.player.setVelocity(dirX * 0.28, client.player.getVelocity().y, dirZ * 0.28);
+                if (client.player.horizontalCollision && client.player.isOnGround()) {
+                    client.player.jump();
+                }
+            }
+
+            boolean canHitDirectly = client.player.canSee(target);
+            if (canHitDirectly && hasSaratoga && SaratogaItem.getAmmo(main) > 0 && !reloading) {
                 if (now - lastClientShotMs >= 160L) {
                     lastClientShotMs = now;
                     ClientPlayNetworking.send(new ShootWeaponPayload(false));
                 }
-            } else if (bestDist <= 12.25 && now - lastPsychoSwingMs >= 320L) {
+            } else if (canHitDirectly && realDistSq <= 12.25 && now - lastPsychoSwingMs >= 320L) {
                 lastPsychoSwingMs = now;
                 client.interactionManager.attackEntity(client.player, target);
                 client.player.swingHand(Hand.MAIN_HAND);
             }
         } else {
-            float twitchYaw = (client.player.getRandom().nextFloat() - 0.5f) * 8.0f;
-            float twitchPitch = (client.player.getRandom().nextFloat() - 0.5f) * 4.0f;
+            float twitchYaw = (client.player.getRandom().nextFloat() - 0.5f) * 14.0f;
+            float twitchPitch = (client.player.getRandom().nextFloat() - 0.5f) * 5.0f;
             client.player.setYaw(client.player.getYaw() + twitchYaw);
             client.player.setPitch(MathHelper.clamp(client.player.getPitch() + twitchPitch, -85.0f, 85.0f));
         }
