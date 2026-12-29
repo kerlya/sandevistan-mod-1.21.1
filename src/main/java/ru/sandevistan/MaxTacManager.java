@@ -121,6 +121,7 @@ public final class MaxTacManager {
             MaxTacEntity trooper = SandevistanMod.MAXTAC_ENTITY.create(world);
             if (trooper == null) continue;
             trooper.refreshPositionAndAngles(sx + 0.5, sy + 2.5, sz + 0.5, world.random.nextFloat() * 360f, 0f);
+            trooper.equipWeapon();
             trooper.setPersistent();
             trooper.setTarget(player);
             world.spawnEntity(trooper);
