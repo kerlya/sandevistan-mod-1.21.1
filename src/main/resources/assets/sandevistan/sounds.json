@@ -1,9 +1,15 @@
 {
-    "ui_click": {
+  "ui_click": {
     "sounds": ["sandevistan:ui_click"]
   },
   "good_morning_nc": {
     "sounds": [{ "name": "sandevistan:good_morning_nc", "stream": true }]
+  },
+  "maxtac_land": {
+    "sounds": ["sandevistan:maxtac_land"]
+  },
+  "maxtac_siren": {
+    "sounds": ["sandevistan:maxtac_siren"]
   },
   "activate": {
     "sounds": ["sandevistan:activate"]
