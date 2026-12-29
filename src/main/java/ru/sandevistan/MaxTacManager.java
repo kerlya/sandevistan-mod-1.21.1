@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
@@ -26,6 +27,7 @@ public final class MaxTacManager {
     private static final Map<UUID, Integer> CIVILIAN_KILLS = new HashMap<>();
     private static final Map<UUID, Long> LAST_KILL_MS = new HashMap<>();
     private static final Map<UUID, Long> PENDING_DROP_MS = new HashMap<>();
+    private static final Map<UUID, UUID> CALLER_VILLAGER_UUID = new HashMap<>();
     private static final Map<UUID, Long> LAST_DISPATCH_MS = new HashMap<>();
 
     public static void register() {
@@ -72,6 +74,14 @@ public final class MaxTacManager {
             Long dropAt = PENDING_DROP_MS.get(id);
             if (dropAt != null && now >= dropAt) {
                 PENDING_DROP_MS.remove(id);
+                UUID callerId = CALLER_VILLAGER_UUID.remove(id);
+                if (callerId != null) {
+                    Entity caller = p.getServerWorld().getEntity(callerId);
+                    if (caller != null) {
+                        caller.setCustomName(null);
+                        caller.setCustomNameVisible(false);
+                    }
+                }
                 deploySquad(p);
             }
         }
@@ -92,6 +102,7 @@ public final class MaxTacManager {
         VillagerEntity caller = witnesses.get(0);
         caller.setCustomName(Text.translatable("entity.sandevistan.witness_calling"));
         caller.setCustomNameVisible(true);
+        CALLER_VILLAGER_UUID.put(id, caller.getUuid());
 
         Vec3d fleeDir = caller.getPos().subtract(player.getPos()).normalize().multiply(16.0);
         caller.getNavigation().startMovingTo(caller.getX() + fleeDir.x, caller.getY(), caller.getZ() + fleeDir.z, 1.35);
