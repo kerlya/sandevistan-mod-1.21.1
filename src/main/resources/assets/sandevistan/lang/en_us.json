@@ -30,6 +30,7 @@
   "hud.sandevistan.reloading": "§eRELOADING...",
   "hud.sandevistan.psychosis_banner": "§4§l[ CYBERPSYCHOSIS // CONTROL LOST ]",
   "hud.sandevistan.chrome_overload_warn": "§c[!] CHROME OVERLOAD: %s/%s",
+  "hud.sandevistan.maxtac_landing": "§b§l[ WARNING: MAXTAC SQUAD DEPLOYING ]",
 
   "scanner.sandevistan.header": "§b[ KIROSHI OPTICS MK.1 // SCANNER ]",
   "scanner.sandevistan.data": "§bSCAN DATA",
@@ -42,6 +43,7 @@
   "threat.sandevistan.neutral": "§e§lNEUTRAL (PROVOKABLE)",
   "threat.sandevistan.peaceful": "§a§lPEACEFUL (SAFE)",
 
+  "faction.sandevistan.maxtac": "MAXTAC // NCPD SPECIAL OPS",
   "faction.sandevistan.ripperdocs": "RIPPERDOCS / MEDTECH",
   "faction.sandevistan.scavengers": "SCAVENGERS / GANG",
   "faction.sandevistan.players": "MERCENARIES / PLAYERS",
@@ -52,6 +54,9 @@
   "faction.sandevistan.nether": "NETHER LEGION",
   "faction.sandevistan.end": "END ENTITIES",
   "faction.sandevistan.fauna": "BIOTECH / FAUNA",
+  "entity.sandevistan.maxtac": "§b[MAXTAC] §fTrooper",
+  "entity.sandevistan.witness_calling": "§c§l[CALLING MAXTAC]",
+
   "entity.sandevistan.ripperdoc": "Ripperdoc",
   "entity.sandevistan.ripperdoc.tag": "RIPPERDOC",
   "entity.sandevistan.ripperdoc.name.0": "Viktor Vektor",
@@ -67,6 +72,8 @@
   "entity.sandevistan.scavenger.bruiser": "Scavenger Bruiser",
   "entity.sandevistan.scavenger.gunner": "Scavenger Gunner",
 
+  "msg.sandevistan.maxtac_called": "§4[NCPD ALERT]: §cA witness spotted the threat and dispatched MaxTac!",
+  "msg.sandevistan.maxtac_deployed": "§b§l[MAXTAC]: §fElimination squad has landed in your sector!",
   "msg.sandevistan.overload": "§c[SYSTEM FAULT]: §eNervous system overload! Take a break.",
   "msg.sandevistan.chrome_overload": "§4[CHROME FAULT]: §cCyberware capacity exceeded! Nervous system failing!",
   "msg.sandevistan.psychosis": "§4§l[CRITICAL FAILURE]: CYBERPSYCHOSIS DETECTED!",
