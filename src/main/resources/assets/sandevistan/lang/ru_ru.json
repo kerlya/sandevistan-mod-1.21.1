@@ -30,6 +30,7 @@
   "hud.sandevistan.reloading": "§eПЕРЕЗАРЯДКА...",
   "hud.sandevistan.psychosis_banner": "§4§l[ КИБЕРПСИХОЗ // ПОТЕРЯ КОНТРОЛЯ ]",
   "hud.sandevistan.chrome_overload_warn": "§c[!] ПЕРЕГРУЗ ХРОМА: %s/%s",
+  "hud.sandevistan.maxtac_landing": "§b§l[ ВНИМАНИЕ: ВЫСАДКА ОТРЯДА MAXTAC ]",
 
   "scanner.sandevistan.header": "§b[ ОПТИКА КИРОШИ MK.1 // СКАНЕР ]",
   "scanner.sandevistan.data": "§bДАННЫЕ СКАНИРОВАНИЯ",
@@ -42,6 +43,7 @@
   "threat.sandevistan.neutral": "§e§lНЕЙТРАЛЕН (ПРОВОЦИРУЕМЫЙ)",
   "threat.sandevistan.peaceful": "§a§lМИРНЫЙ (БЕЗОПАСЕН)",
 
+  "faction.sandevistan.maxtac": "MAXTAC // СПЕЦНАЗ NCPD",
   "faction.sandevistan.ripperdocs": "РИПЕРДОКИ / МЕДТЕХ",
   "faction.sandevistan.scavengers": "МУСОРЩИКИ / БАНДА",
   "faction.sandevistan.players": "НАЕМНИКИ / ИГРОКИ",
@@ -52,6 +54,9 @@
   "faction.sandevistan.nether": "ЛЕГИОН НЕЗЕРА",
   "faction.sandevistan.end": "СУЩНОСТИ КРАЯ",
   "faction.sandevistan.fauna": "БИОТЕХНИКА / ФАУНА",
+  "entity.sandevistan.maxtac": "§b[MAXTAC] §fШтурмовик",
+  "entity.sandevistan.witness_calling": "§c§l[ВЫЗОВ MAXTAC]",
+
   "entity.sandevistan.ripperdoc": "Рипердок",
   "entity.sandevistan.ripperdoc.tag": "РИПЕРДОК",
   "entity.sandevistan.ripperdoc.name.0": "Виктор Вектор",
@@ -67,6 +72,8 @@
   "entity.sandevistan.scavenger.bruiser": "Мусорщик-боец",
   "entity.sandevistan.scavenger.gunner": "Мусорщик-стрелок",
 
+  "msg.sandevistan.maxtac_called": "§4[ТРЕВОГА NCPD]: §cСвидетель заметил угрозу и вызвал отряд МаксТак!",
+  "msg.sandevistan.maxtac_deployed": "§b§l[MAXTAC]: §fОтряд ликвидации десантировался в ваш сектор!",
   "msg.sandevistan.overload": "§c[СБОЙ СИСТЕМЫ]: §eПерегрузка нервной системы! Сделайте перерыв.",
   "msg.sandevistan.chrome_overload": "§4[СБОЙ ХРОМА]: §cЛимит имплантов превышен! Нервная система не выдерживает!",
   "msg.sandevistan.psychosis": "§4§l[КРИТИЧЕСКИЙ СБОЙ]: ОБНАРУЖЕН КИБЕРПСИХОЗ!",
