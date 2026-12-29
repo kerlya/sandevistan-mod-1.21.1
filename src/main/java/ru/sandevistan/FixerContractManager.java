@@ -61,6 +61,7 @@ public final class FixerContractManager {
             ClinicGenerator.registerCommands(dispatcher);
             DropPointManager.registerCommands(dispatcher);
             LifepathManager.registerCommands(dispatcher);
+            MaxTacManager.registerCommands(dispatcher);
 
             dispatcher.register(CommandManager.literal("fixer")
                 .then(CommandManager.literal("call")
@@ -107,7 +108,6 @@ public final class FixerContractManager {
                             })))));
         });
     }
-
     public static void onPlayerJoin(ServerPlayerEntity p) {
         UUID id = p.getUuid();
         PENDING_CALLS.remove(id);
@@ -161,6 +161,7 @@ public final class FixerContractManager {
         p.playSoundToPlayer(SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), SoundCategory.MASTER, 0.7f, 1.5f);
         syncPlayer(p);
     }
+
     public static void triggerIncomingCall(ServerPlayerEntity p, boolean force) {
         if (p.getServer() == null) return;
         UUID id = p.getUuid();
@@ -206,7 +207,6 @@ public final class FixerContractManager {
         p.playSoundToPlayer(SandevistanMod.RINGTONE, SoundCategory.MASTER, 1.0f, 1.0f);
         syncPlayer(p);
     }
-
     public static void handlePhoneAction(ServerPlayerEntity p, int action, String targetPlayer, String textData, long amount) {
         if (p.getServer() == null) return;
         UUID id = p.getUuid();
@@ -249,6 +249,7 @@ public final class FixerContractManager {
             if (UNREAD_SMS.remove(id)) syncPlayer(p);
         }
     }
+
     private static void sendPlayerSms(ServerPlayerEntity sender, String targetName, String msgText) {
         if (sender.getServer() == null) return;
         String clean = msgText.replace("|", " ").trim();
