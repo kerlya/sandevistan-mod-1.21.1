@@ -37,7 +37,6 @@ import ru.sandevistan.*;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
 public final class SandevistanClient implements ClientModInitializer {
     public static KeyBinding activateKey;
     public static KeyBinding menuKey;
@@ -79,6 +78,7 @@ public final class SandevistanClient implements ClientModInitializer {
 
     public static String clientLifepath = "pending";
     public static String clientTraits = "";
+
     public static String getKeyLabel(KeyBinding key, String fallback) {
         if (key == null) return fallback;
         return key.getBoundKeyLocalizedText().getString().toUpperCase();
@@ -98,7 +98,6 @@ public final class SandevistanClient implements ClientModInitializer {
         MinecraftClient client = MinecraftClient.getInstance();
         return client.player != null && client.currentScreen == null && clientHasKiroshi && scanKey != null && scanKey.isPressed();
     }
-
     @Override
     public void onInitializeClient() {
         HandledScreens.register(SandevistanMod.CYBERWARE_HANDLER, CyberwareScreen::new);
@@ -307,7 +306,6 @@ public final class SandevistanClient implements ClientModInitializer {
             }
         });
     }
-
     private static void runPsychosisBerserkTick(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
         Box box = client.player.getBoundingBox().expand(16.0);
@@ -391,10 +389,17 @@ public final class SandevistanClient implements ClientModInitializer {
                 client.player.swingHand(Hand.MAIN_HAND);
             }
         } else {
-            float twitchYaw = (client.player.getRandom().nextFloat() - 0.5f) * 14.0f;
-            float twitchPitch = (client.player.getRandom().nextFloat() - 0.5f) * 5.0f;
+            float twitchYaw = (client.player.getRandom().nextFloat() - 0.5f) * 18.0f;
+            float twitchPitch = (client.player.getRandom().nextFloat() - 0.5f) * 6.0f;
             client.player.setYaw(client.player.getYaw() + twitchYaw);
             client.player.setPitch(MathHelper.clamp(client.player.getPitch() + twitchPitch, -85.0f, 85.0f));
+            float rad = client.player.getYaw() * 0.017453292f;
+            client.player.setVelocity(-MathHelper.sin(rad) * 0.24, client.player.getVelocity().y, MathHelper.cos(rad) * 0.24);
+            if (client.player.horizontalCollision && client.player.isOnGround()) client.player.jump();
+            if (now - lastPsychoSwingMs >= 450L) {
+                lastPsychoSwingMs = now;
+                client.player.swingHand(Hand.MAIN_HAND);
+            }
         }
     }
 }
