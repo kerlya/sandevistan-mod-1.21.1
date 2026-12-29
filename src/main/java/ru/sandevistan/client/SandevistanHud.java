@@ -21,6 +21,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import ru.sandevistan.MaxTacEntity;
 import ru.sandevistan.RipperdocEntity;
 import ru.sandevistan.SandevistanMod;
 import ru.sandevistan.SaratogaItem;
@@ -70,6 +71,28 @@ public final class SandevistanHud {
         long sec = Math.max(0L, msLeft / 1000L);
         return String.format(Locale.US, "%02d:%02d", sec / 60L, sec % 60L);
     }
+    private static void renderMaxTacLandingOverlay(DrawContext ctx, MinecraftClient client) {
+        long left = SandevistanClient.maxTacLandingEndMs - System.currentTimeMillis();
+        if (left <= 0L) return;
+
+        int sw = client.getWindow().getScaledWidth();
+        int sh = client.getWindow().getScaledHeight();
+        float factor = Math.min(1.0f, left / 1800.0f);
+        int darkAlpha = Math.round(170 * factor);
+        ctx.fill(0, 0, sw, sh, (darkAlpha << 24) | 0x04070D);
+
+        int barAlpha = Math.round(210 * factor);
+        int strobeColor = ((System.currentTimeMillis() / 110L) % 2 == 0) ? 0x00E5FF : 0xFF1744;
+        ctx.fill(0, 0, sw, 5, (barAlpha << 24) | strobeColor);
+        ctx.fill(0, sh - 5, sw, sh, (barAlpha << 24) | strobeColor);
+
+        if (left > 500L) {
+            Text banner = Text.translatable("hud.sandevistan.maxtac_landing");
+            int bw = client.textRenderer.getWidth(banner);
+            ctx.drawTextWithShadow(client.textRenderer, banner, (sw - bw) / 2, sh / 2 - 34, 0x00E5FF);
+        }
+    }
+
     private static void renderCyberpsychosisOverlay(DrawContext ctx, MinecraftClient client) {
         int sw = client.getWindow().getScaledWidth();
         int sh = client.getWindow().getScaledHeight();
@@ -100,6 +123,8 @@ public final class SandevistanHud {
     private static void render(DrawContext ctx, RenderTickCounter tickCounter) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.options.hudHidden) return;
+
+        renderMaxTacLandingOverlay(ctx, client);
 
         if (SandevistanClient.clientPsychosisActive) {
             renderCyberpsychosisOverlay(ctx, client);
@@ -378,6 +403,7 @@ public final class SandevistanHud {
     }
 
     private static Text getFactionLabel(LivingEntity entity) {
+        if (entity instanceof MaxTacEntity) return Text.translatable("faction.sandevistan.maxtac");
         if (entity instanceof RipperdocEntity) return Text.translatable("faction.sandevistan.ripperdocs");
         if (entity instanceof ScavengerEntity) return Text.translatable("faction.sandevistan.scavengers");
         if (entity instanceof PlayerEntity) return Text.translatable("faction.sandevistan.players");
