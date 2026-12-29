@@ -6,10 +6,10 @@
     "sounds": [{ "name": "sandevistan:good_morning_nc", "stream": true }]
   },
   "maxtac_land": {
-    "sounds": ["sandevistan:maxtac_land"]
+    "sounds": [{ "name": "sandevistan:maxtac_land", "stream": true }]
   },
   "maxtac_siren": {
-    "sounds": ["sandevistan:maxtac_siren"]
+    "sounds": [{ "name": "sandevistan:maxtac_siren", "stream": true }]
   },
   "activate": {
     "sounds": ["sandevistan:activate"]
