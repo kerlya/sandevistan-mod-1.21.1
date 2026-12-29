@@ -5,7 +5,6 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.ai.goal.ActiveTargetGoal;
 import net.minecraft.entity.ai.goal.LookAroundGoal;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
 import net.minecraft.entity.ai.goal.RevengeGoal;
@@ -25,7 +24,6 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
@@ -39,12 +37,7 @@ import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
-
 public class MaxTacEntity extends HostileEntity {
-    private final Set<UUID> neutralizedTargets = new HashSet<>();
     private int shootCooldown = 0;
     private int burstRemaining = 0;
     private int patrolTicksWithoutTarget = 0;
@@ -52,6 +45,14 @@ public class MaxTacEntity extends HostileEntity {
     public MaxTacEntity(EntityType<? extends HostileEntity> entityType, World world) {
         super(entityType, world);
         this.experiencePoints = 25;
+        if (!world.isClient) {
+            this.equipWeapon();
+        }
+    }
+
+    public void equipWeapon() {
+        this.equipStack(EquipmentSlot.MAINHAND, new ItemStack(SandevistanMod.SARATOGA_M221));
+        this.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0.0f);
     }
 
     public static DefaultAttributeContainer.Builder createMaxTacAttributes() {
@@ -74,7 +75,7 @@ public class MaxTacEntity extends HostileEntity {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.ENTITY_IRON_GOLEM_HURT;
+        return SandevistanMod.SCAVENGER_HURT;
     }
 
     @Override
@@ -90,25 +91,14 @@ public class MaxTacEntity extends HostileEntity {
         this.goalSelector.add(5, new LookAroundGoal(this));
 
         this.targetSelector.add(1, new RevengeGoal(this).setGroupRevenge());
-        this.targetSelector.add(2, new ActiveTargetGoal<>(this, PlayerEntity.class, 10, true, false,
-            entity -> !this.neutralizedTargets.contains(entity.getUuid())));
     }
-    @Override
-    public boolean damage(DamageSource source, float amount) {
-        if (source.getAttacker() != null) {
-            this.neutralizedTargets.remove(source.getAttacker().getUuid());
-        }
-        return super.damage(source, amount);
-    }
-
     @Override
     public void tick() {
         super.tick();
         if (this.getWorld().isClient || !this.isAlive()) return;
 
         LivingEntity target = this.getTarget();
-        if (target != null && !target.isAlive()) {
-            this.neutralizedTargets.add(target.getUuid());
+        if (target != null && (!target.isAlive() || target.isRemoved())) {
             this.setTarget(null);
             target = null;
         }
@@ -218,8 +208,7 @@ public class MaxTacEntity extends HostileEntity {
     @Override
     public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason, @Nullable EntityData entityData) {
         EntityData data = super.initialize(world, difficulty, spawnReason, entityData);
-        this.equipStack(EquipmentSlot.MAINHAND, new ItemStack(SandevistanMod.SARATOGA_M221));
-        this.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0.0f);
+        equipWeapon();
         return data;
     }
 
