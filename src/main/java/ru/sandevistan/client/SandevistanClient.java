@@ -50,6 +50,7 @@ public final class SandevistanClient implements ClientModInitializer {
     public static long lastReloadSendMs = 0L;
     public static long lastClientShotMs = 0L;
     public static long lastPsychoSwingMs = 0L;
+    public static long maxTacLandingEndMs = 0L;
     public static float adsProgress = 0.0f;
 
     public static boolean clientHasSandevistan = false;
@@ -103,6 +104,7 @@ public final class SandevistanClient implements ClientModInitializer {
         HandledScreens.register(SandevistanMod.CYBERWARE_HANDLER, CyberwareScreen::new);
         EntityRendererRegistry.register(SandevistanMod.RIPPERDOC_ENTITY, RipperdocEntityRenderer::new);
         EntityRendererRegistry.register(SandevistanMod.SCAVENGER_ENTITY, ScavengerEntityRenderer::new);
+        EntityRendererRegistry.register(SandevistanMod.MAXTAC_ENTITY, MaxTacEntityRenderer::new);
         SandevistanHud.register();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> CyberRadioManager.registerCommands(dispatcher));
 
@@ -154,7 +156,13 @@ public final class SandevistanClient implements ClientModInitializer {
             clientLifepath = "pending";
             clientTraits = "";
             clientPsychosisActive = false;
+            maxTacLandingEndMs = 0L;
         });
+
+        ClientPlayNetworking.registerGlobalReceiver(MaxTacLandingPayload.ID,
+            (payload, context) -> context.client().execute(() -> {
+                maxTacLandingEndMs = System.currentTimeMillis() + payload.durationMs();
+            }));
 
         ClientPlayNetworking.registerGlobalReceiver(SyncCyberwarePayload.ID,
             (payload, context) -> context.client().execute(() -> {
