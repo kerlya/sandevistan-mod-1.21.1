@@ -106,6 +106,12 @@ public final class SandevistanMod implements ModInitializer {
             .dimensions(0.6f, 1.8f)
             .build()
     );
+    public static final EntityType<MaxTacEntity> MAXTAC_ENTITY = Registry.register(
+        Registries.ENTITY_TYPE, Identifier.of("sandevistan", "maxtac"),
+        EntityType.Builder.create(MaxTacEntity::new, SpawnGroup.MONSTER)
+            .dimensions(0.6f, 1.8f)
+            .build()
+    );
 
     private static final Identifier ARMOR_MOD_ID = Identifier.of("sandevistan", "cyberware_armor");
     private static final Identifier ARMS_ARMOR_MOD_ID = Identifier.of("sandevistan", "metal_arms_armor");
@@ -127,6 +133,8 @@ public final class SandevistanMod implements ModInitializer {
     public static final SoundEvent SCAVENGER_DEATH = sound("scavenger_death");
     public static final SoundEvent UI_CLICK = sound("ui_click");
     public static final SoundEvent GOOD_MORNING_NC = sound("good_morning_nc");
+    public static final SoundEvent MAXTAC_LAND = sound("maxtac_land");
+    public static final SoundEvent MAXTAC_SIREN = sound("maxtac_siren");
 
     public static final SoundEvent RADIO_TRACK_1 = sound("radio_track_1");
     public static final SoundEvent RADIO_TRACK_2 = sound("radio_track_2");
@@ -185,6 +193,7 @@ public final class SandevistanMod implements ModInitializer {
     public void onInitialize() {
         FabricDefaultAttributeRegistry.register(RIPPERDOC_ENTITY, RipperdocEntity.createRipperdocAttributes());
         FabricDefaultAttributeRegistry.register(SCAVENGER_ENTITY, ScavengerEntity.createScavengerAttributes());
+        FabricDefaultAttributeRegistry.register(MAXTAC_ENTITY, MaxTacEntity.createMaxTacAttributes());
         DropPointManager.init();
 
         PayloadTypeRegistry.playC2S().register(ActivatePayload.ID, ActivatePayload.CODEC);
@@ -201,11 +210,13 @@ public final class SandevistanMod implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(SyncPhonePayload.ID, SyncPhonePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(OpenShopPayload.ID, OpenShopPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(OpenDropPointPayload.ID, OpenDropPointPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(MaxTacLandingPayload.ID, MaxTacLandingPayload.CODEC);
 
         FixerContractManager.register();
         RipperdocManager.register();
         ClinicGenerator.register();
         ScavengerCampGenerator.register();
+        MaxTacManager.register();
 
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
             if (player.getMainHandStack().isOf(SARATOGA_M221)) {
